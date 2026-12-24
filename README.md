@@ -9,13 +9,13 @@
 
 **[打开贺卡 · Open the card](https://jesunswu.github.io/a-christmas-present/)**　·　[离线观看 · Offline copy](https://github.com/jesunswu/a-christmas-present/releases/latest)　·　[浏览源码 · Read the code](Source.md)　·　[下载工程 · Download source](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
-## v5.3.0 · 膝上的玩偶 · The last embrace
+## v5.4.0 · 捉迷藏 · Hide and seek
 
-[结尾（含惊吓） · Finale](https://jesunswu.github.io/a-christmas-present/#finale)　·　[抱起玩偶 · First lift](https://jesunswu.github.io/a-christmas-present/#lift)　·　[数数 · Counting](https://jesunswu.github.io/a-christmas-present/#count)　·　[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[前后对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
+[餐桌下 · Under the table](https://jesunswu.github.io/a-christmas-present/#under)　·　[肩后 · Found](https://jesunswu.github.io/a-christmas-present/#found)　·　[天花板 · Above](https://jesunswu.github.io/a-christmas-present/#ceiling)　·　[结尾（含惊吓） · Finale](https://jesunswu.github.io/a-christmas-present/#finale)　·　[抱起玩偶 · First lift](https://jesunswu.github.io/a-christmas-present/#lift)　·　[数数 · Counting](https://jesunswu.github.io/a-christmas-present/#count)　·　[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[前后对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
 
-放下纸条后，双手握住埃莉诺的袖口。她一转头，指尖便先后松开。近看能辨出发缝、釉下笔触和红绒裙上的刺绣。
+她说要数到十。你可以等她数完，也可以试着移开视线。
 
-Look down as both hands close around her cuffs. When she turns, the fingers recoil. The close-ups reveal individual curls, strokes under the glaze and embroidery on the red velvet.
+She promised to count to ten. You can wait until she finishes, or try looking away.
 
 点开片段后轻触贺卡即可从对应镜头开始。Select a scene, then tap the card to begin.
 
@@ -49,6 +49,6 @@ npm run build
 npm test
 ```
 
-`dist/index.html`　·　v5.3.0　·　[Three.js · MIT](THREE-LICENSE.txt)
+`dist/index.html`　·　v5.4.0　·　[Three.js · MIT](THREE-LICENSE.txt)
 
 素材来源与授权说明见工程内的 `CREDITS.md`。The source archive includes asset credits and license notes in `CREDITS.md`.

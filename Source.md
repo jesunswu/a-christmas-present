@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.3.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.4.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -12,6 +12,8 @@
 - [`src/actors.js`](#srcactorsjs)
 - [`src/atelier.js`](#srcatelierjs)
 - [`src/attack.js`](#srcattackjs)
+- [`src/beside.js`](#srcbesidejs)
+- [`src/catchlights.js`](#srccatchlightsjs)
 - [`src/contact.glsl`](#srccontactglsl)
 - [`src/doll.js`](#srcdolljs)
 - [`src/dollEmbroidery.js`](#srcdollembroideryjs)
@@ -23,6 +25,7 @@
 - [`src/dollTailor.js`](#srcdolltailorjs)
 - [`src/dollVoice.js`](#srcdollvoicejs)
 - [`src/enamelMarks.js`](#srcenamelmarksjs)
+- [`src/falling.js`](#srcfallingjs)
 - [`src/film.glsl`](#srcfilmglsl)
 - [`src/fracture.js`](#srcfracturejs)
 - [`src/gaze.js`](#srcgazejs)
@@ -47,11 +50,14 @@
 - [`src/roomJoinery.js`](#srcroomjoineryjs)
 - [`src/roomMantel.js`](#srcroommanteljs)
 - [`src/roomPalette.js`](#srcroompalettejs)
+- [`src/ruptureChina.js`](#srcrupturechinajs)
+- [`src/ruptureRelief.js`](#srcrupturereliefjs)
 - [`src/seating.js`](#srcseatingjs)
 - [`src/silkPhysics.js`](#srcsilkphysicsjs)
 - [`src/skinSurface.js`](#srcskinsurfacejs)
 - [`src/solstice.js`](#srcsolsticejs)
 - [`src/sound.js`](#srcsoundjs)
+- [`src/stalk.js`](#srcstalkjs)
 - [`src/steam.glsl`](#srcsteamglsl)
 - [`src/tea.js`](#srcteajs)
 - [`src/varnish.js`](#srcvarnishjs)
@@ -75,7 +81,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.3.0">
+<meta name="version" content="5.4.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -165,6 +171,7 @@ canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}canvas.idle{c
 @media(max-width:620px) and (orientation:portrait){#envelope{width:93vw;aspect-ratio:1.08}#envelope h1{font-size:10.6cqw}#envelope h1 span{font-size:13cqw}#envelope .art{top:15cqw}#sign{bottom:24cqw;font-size:4.2cqw}#action{font-size:3.6cqw;bottom:8cqw}#tools button{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='6' fill='%23142922'/%3E%3Cpath d='M6 12h20v13H6z' fill='%2391252d'/%3E%3Cpath d='M16 11v14M5 15h22M16 12C-2 9 13 0 16 12C19 0 34 9 16 12' fill='none' stroke='%23ecce86' stroke-width='2'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="screen" aria-label="A Christmas Present"></canvas>
@@ -350,7 +357,7 @@ function start(){
  if(!ready){$('action').textContent='正在点亮树灯';return}
  if(mode!=='cover')return
  mode='opening';$('front').classList.add('unseal');ui()
- const cue=({'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#finale':285.04})[location.hash]??0
+ const cue=({'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#under':177.6,'#found':194.9,'#ceiling':224.32,'#finale':285.04})[location.hash]??0
  setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom(cue)},860)
 }
 function pause(){
@@ -378,7 +385,7 @@ function openGift(){
  draw(true);ui()
 }
 function priority(){
- return F?.lock||t>166.97&&t<168.64||t>=238.98&&t<245||params?.hold>.65
+ return F?.lock||t>166.97&&t<168.64||t>216.64&&t<219.52||t>=238.98&&t<245||params?.hold>.65
 }
 function inputStep(dt){
  let p=params,ago=now()-p.interacted,elapsed=t-p.swingAt
@@ -610,7 +617,7 @@ boot().catch(e=>{console.error(e);fail('此作品需要 WebGL 2 和硬件加速�
 import * as T from 'three'
 import {v,clamp,mix,smooth as S,fade,TAU} from './atelier.js'
 const start=[0,1.15,3.35,.314,.357,-.8,74],chair=[-.283,.568,.493,.151,.262,-.36,49]
-const fir=[1.484,.436,.613,1.568,.174,-.228,46],under=[-.065,.196,-4.57,0,.122,-5.314,41]
+const fir=[1.484,.436,.613,1.568,.174,-.228,46],under=[-.065,.196,-4.57,0,.098,-5.314,41]
 const beam=[0,1.15,3.28,0,4.36,1.80,67]
 const lap=[0,1.020,3.39,0,.770,3.073,49]
 const letter=[0,1.082,3.138,-.044,.904,2.536,39]
@@ -645,13 +652,17 @@ const kf=[
  [176,1.31,.712,.752,1.57,.16,-.22,52],[177,1.31,.712,.752,1.57,.16,-.22,52],
  [179,-.221,1.511,-1.594,-1.87,1.59,-3.31,40],[180.4,.128,1.525,-2.36,-.42,.729,-5.79,64],
  [182.5,.028,.661,-4.024,.01,.178,-5.342,62],[184.1,...under],
- [187.4,.084,.151,-4.667,.013,.121,-5.306,34],[190,-.112,.179,-4.687,-.021,.114,-5.38,32],
- [192.4,.029,.203,-4.751,.131,.131,-6.56,47],[194,.124,.922,-4.215,.061,.32,-6.938,74],
+ [187.4,.084,.151,-4.667,.013,.096,-5.306,34],[190,-.112,.179,-4.687,-.021,.098,-5.38,35],
+ [191.98,.029,.196,-4.751,-.293,.106,-6.6,42],[194,.124,.922,-4.215,.061,.32,-6.938,74],
  [196,.117,1.491,-2.653,-3.09,2.79,2.13,47],[198,.119,1.504,-2.402,-3.09,2.73,2.17,38],
  [200,.093,1.434,-2.925,0,.859,-6.288,55],[203.4,.093,1.434,-2.925,0,.712,-6.288,51],
  [206,-.404,1.416,-1.64,.27,2.449,3.06,81],[209,-.754,1.376,-.058,-.072,1.652,3.04,81],
  [211.5,-.848,1.251,1.343,-2.916,1.59,1.604,70],[214,-.489,1.319,2.627,-1.16,.914,3.129,68],[215.45,-.08,1.224,3.153,-1.11,.904,3.103,62],
- [217,.035,1.158,3.293,-.28,.322,1.32,74],[218.74,.037,1.15,3.297,1.17,.956,3.122,61],[220.4,.029,1.155,3.286,1.17,.956,3.122,67],
+ [216.65,.035,1.158,3.293,-.28,.292,1.39,76],
+ [217.227,.032,1.15,3.297,.62,.637,1.746,69],
+ [217.941,.069,1.152,3.341,.229,1.263,3.708,42],
+ [218.854,.088,1.16,3.382,.236,1.276,3.699,37],
+ [220.4,.025,1.16,3.291,.268,1.261,3.72,48],
  [224.8,0,1.15,3.28,-3.09,2.72,2.23,70],[226.4,0,1.15,3.28,-3.09,2.72,2.23,70],
  [228.7,0,1.15,3.28,.069,.91,-5.49,63],[230.9,0,1.15,3.28,1.153,.72,3.121,66],
  [231.9,0,1.15,3.28,.336,.624,1.9,59],[233.3,-.056,1.023,3.088,-.093,.505,2.17,37],
@@ -687,11 +698,18 @@ export function cameraAt(F,input){
  if(back>0){c.position.lerp(v(2.53,1.37,1.32),back);yaw+=wrap(-1.409-yaw)*back;pitch*=1-back}
  const recoil=F.reduce?0:S(295.538,295.679,t)
  const roll=(F.reduce?0:subtle*.53*Math.sin(k*.8))+(F.reduce?0:fade(t,243.16,243.29,244,245)*.168)-.071*recoil
+ if(t>=242.5&&t<245){
+    // Follow the face as its fall leaves the cone of the torch.
+    pitch+=.16*S(242.5,243.15,t)
+    hfov-=28*S(243.135,243.238,t)
+ }
  if(t>=295){
    const u=t-295
    const jolt=F.reduce?0:fade(u,.143,.17,.172,.211)
-   hfov+=4.8*S(.11,.285,u)-6.7*S(.429,.658,u)
-   pitch-=.024*S(.146,.303,u)-.021*recoil-.005*jolt
+   // Avoid a zoom out which gives away the next forward movement.
+   const lockOn=fade(u,.082,.174,.367,.611)
+   hfov-= (F.reduce?2.2:6.1)*lockOn+2.1*S(.469,.658,u)
+   pitch-=.018*S(.146,.303,u)-.021*recoil-.005*jolt
    c.position.z+=.026*recoil
    c.position.y+=.008*recoil
  }
@@ -700,8 +718,9 @@ export function cameraAt(F,input){
  F.panYaw=input.look?wrap(input.look.yaw-yaw):input.dx
  F.panPitch=input.look?input.look.pitch-pitch:input.dy
  let limit=1-S(270,271.22,t)
+ if(t>216.64&&t<219.57)limit*=1-fade(t,216.64,217.64,219.38,219.55)
  if((t>167.25&&t<168.66)||(t>=239.42&&t<245))limit=0
- if(t>=184&&t<=190)c.position.x+=clamp(-F.panYaw*.21,-.127,.127)
+ if(t>183.48&&t<190.45)c.position.x+=clamp(-F.panYaw*.21,-.127,.127)*fade(t,183.48,184,190,190.45)
  yaw+=F.panYaw*limit;pitch+=F.panPitch*limit
  // Optional glance at the framed photograph, while the clock keeps running.
  const inspect=input.inspect||0
@@ -715,17 +734,19 @@ export function cameraAt(F,input){
    hfov=mix(hfov,framing,inspect)
  }
  if(t>223&&t<238.94)pitch=Math.min(pitch,.568+S(234.5,238.94,t))
+ // Narrow phones need a small pan to keep both eyes in view on push-off.
+ if(c.aspect<.73&&!F.manual)yaw-=.087*clamp((.73-c.aspect)/.27)*fade(t,190.27,190.61,190.79,191.26)
  c.rotation.set(clamp(pitch,-1.53,1.533),yaw,roll,'YXZ')
  let wide=Math.min(1.825,Math.max(1.06,c.aspect)),angle=Math.tan(hfov*Math.PI/360)
  c.fov=2*Math.atan(angle/wide)*180/Math.PI
  if(c.aspect<1.06){let protect=fade(t,55.3,57.97,60.07,62.66);c.fov=Math.min(94,c.fov+Math.min(22,(1.06-c.aspect)*46)+protect*13)}
  c.updateProjectionMatrix();c.updateMatrixWorld()
- F.focus=mix(a.focus,b.focus,f);if(t<8||t>=245&&t<254)F.focus=mix(1.444,F.focus,S(3.4,7.99,t>=245?t-245:t));F.focus=mix(F.focus,photoFocus,inspect);F.aimYaw=yaw;F.aimPitch=pitch
- F.aperture=1.28*(1-S(3.6,5.4,t>=245?t-245:t))+1.5*fade(t,9,11,15,18)+1.82*fade(t,42,44,47,49)+1.57*fade(t,56,58,91,94)+1.75*fade(t,134,135,142,144)+1.72*fade(t,183,185,190,192)+1.1*fade(t,232,233,235,236)+2.6*fade(t,280,281,294.95,295.1)
+ F.focus=mix(a.focus,b.focus,f);if(t<8||t>=245&&t<254)F.focus=mix(1.444,F.focus,S(3.4,7.99,t>=245?t-245:t));F.focus=mix(F.focus,photoFocus,inspect);if(t>217.59&&t<219.5)F.focus=mix(F.focus,c.position.distanceTo(v(.225,1.275,3.693)),fade(t,217.59,217.97,219.38,219.5));F.aimYaw=yaw;F.aimPitch=pitch
+ F.aperture=1.28*(1-S(3.6,5.4,t>=245?t-245:t))+1.5*fade(t,9,11,15,18)+1.82*fade(t,42,44,47,49)+1.57*fade(t,56,58,91,94)+1.75*fade(t,134,135,142,144)+1.72*fade(t,183,185,190,192)+1.26*fade(t,217.59,218,219.31,219.58)+1.1*fade(t,232,233,235,236)+2.6*fade(t,280,281,294.95,295.1)
 }
 export const chairTimes=[101.92,107.94,113.64,119.23],changes=[.42,.46,.48,2.38]
 export function stage(t,dt,camera,input,q,seek=false){
- const F={time:t,dt,camera,quality:q,seek,reduce:input.reduce,manual:input.manual,lock:t>=270||t>=239.45&&t<245}
+ const F={time:t,dt,camera,quality:q,seek,reduce:input.reduce,manual:input.manual,lock:t>=270||t>217.45&&t<219.5||t>=239.45&&t<245}
  const warm=t<144||t>=245,lights=t<219.36,back=t>=245,flash=fade(t,224.99,225.135,243.23,243.27)
  F.room=warm?1:(1-S(147.1,151.55,t))
  F.fire=lights||back?1:0
@@ -734,12 +755,12 @@ export function stage(t,dt,camera,input,q,seek=false){
  F.stairs=warm?1:Math.max(1-S(154.39,154.5,t),.98*fade(t,195.47,195.75,219.26,219.38))
  F.reveal=fade(t,204.82,205.26,219.24,219.39)
  F.wind=input.wind||0;F.torch=input.flash&&t>224&&t<225.13?1:flash
- F.exposure=1.01+.42*fade(t,152,156,219,219.42)+.2*flash
+ F.exposure=1.01+.343*fade(t,152,156,219,219.42)+.2*flash
  F.black=Math.max(fade(t,219.38,219.55,224.9,225.19),fade(t,243.26,243.28,245,245.001),S(295.672,295.692,t))
  F.photoChanged=t>=172&&t<245;F.branch=Math.max(input.branch||0,fade(t,131.68,133.76,177,178))
  F.snowSlip=t>=102.26&&t<=105?t-102.26:-1;F.clink=t>=106.9&&t<109?t-106.9:0
  F.ornament=input.swing||0;F.spin=input.spin||0;F.pull=input.pull||0;F.drag=input.drag||null
- F.escape=input.escape??S(170.23,173.36,t);F.people=input.people;F.beats=chairTimes.map((a,i)=>input.beats?.[i]??S(a,a+changes[i],t))
+ F.spotted=input.spotted??0;F.escape=input.escape??S(170.23,173.36,t);F.people=input.people;F.beats=chairTimes.map((a,i)=>input.beats?.[i]??S(a,a+changes[i],t))
  F.rock=fade(t,96.7,97.5,104,107)*.066*Math.sin((t-97.4)*4.46)+fade(t,112,113,118.7,120)*F.beats[2]*.104+fade(t,119,120,128,132)*.115*Math.sin(t*5.27)
  cameraAt(F,input)
  return F
@@ -829,6 +850,10 @@ console.log((Buffer.byteLength(page)/1048576).toFixed(2)+' MiB · '+Object.keys(
 ## src/actors.js
 
 ````js
+import {glassReflections} from './catchlights.js'
+import {stalk} from './stalk.js'
+import {falling,afterFallPose} from './falling.js'
+import {atYourShoulder,uncoverOne} from './beside.js'
 import {lastPose} from "./lastPose.js"
 import * as T from 'three'
 import {winding} from './winding.js'
@@ -839,7 +864,6 @@ const PI=Math.PI,sz=[.19,.095,0],ease=S
 import {jawMotion,groupJaw} from './dollVoice.js'
 const parkour=[[.2,.185,-.36],[.064,.211,-.315],[-.055,.202,-.215],[.072,.202,-.105],[.36,.202,-.052],[.72,.202,-.061],[1.06,.202,-.094],[1.36,.202,-.17],[1.57,.049,-.22]]
 const sneak=new T.CatmullRomCurve3(parkour.map(k=>v(...k)))
-const moveUnder=new T.CatmullRomCurve3([[.012,.093,-5.512],[.06,.096,-5.91],[-.21,.096,-6.42],[-.23,.094,-7.04],[.02,.094,-7.72],[.78,.093,-7.93]].map(k=>v(...k)))
 export const lastTurn=295,release=242.476
 function hang(q,x,y,z,theta=0){
  q.rotation.set(1.242+theta,0,PI,'XYZ')
@@ -849,6 +873,7 @@ export function cast(scene,room){
  const hero=createDoll(),{root,anchors,bear}=hero;scene.add(root)
  const shadow=shade(scene,0,.012,0,.36,.38,.86),bearShade=shade(scene,0,.013,0,.24,.19,.82)
  const crowd=Array.from({length:44},(_,i)=>{let d=createDoll({detail:'crowd',seed:i+1});scene.add(d.root);d.crowd.castShadow=true;d.root.visible=false;d.seed=i;d.shadow=shade(scene,0,.014,0,.29,.3,.84);d.shadow.visible=false;return d})
+ const reflect=glassReflections(scene,crowd)
  const places=[]
  const seat=(x,y,z,yaw=0,sit=1)=>places.push({x,y:y+(sit?.031:.191),z,yaw,sit})
  for(let j=0;j<3;j++)seat(-3.09,2.45+j*.175,1.92+j*.27,PI)
@@ -887,11 +912,23 @@ export function cast(scene,room){
   if(!r.visible)continue
   let s={tree:0,fire:F.fire,room:F.room,roll:.238*Math.sin(71*i),time:t}
   if(ceiling){
-    let [x,y,z,pitch,tilt]=hangs[i],n=clamp((pitch-.38)/.87)
-    const c=S(239.28,239.69,t)
+    let [x,y,z,pitch,tilt]=hangs[i]
+    if(Math.abs(z-2.3)<.401&&Math.abs(x)<1.71){
+      const side=x<0?-1:1
+      x=side*(.335+Math.abs(x)*.79)
+    }
+    let n=clamp((pitch-.38)/.87)
+    const c=S(239.31,239.523,t)
     hang(r,x,y,z,pitch-1.242);r.rotateZ(tilt)
     let dir=eye.clone().sub(r.position).applyQuaternion(r.quaternion.clone().invert())
     Object.assign(s,{headYaw:mix(Math.sin(i*13)*1.5,Math.atan2(dir.x,dir.z),c),headPitch:mix(.5*(n-.5),-Math.atan2(dir.y,Math.hypot(dir.x,dir.z))-.07,c),roll:mix(s.roll,.064*Math.cos(5.31*i),c),hair:-.36,jaw:c*(.29+.159*Math.cos(i*8)),reachL:i%3?.25+.16*n:.78,reachR:i%3?.76+.15*n:.16*n})
+    // Some pairs turn far enough to hit the stop, then go rigid on
+    // the same frame. Their bodies never leave their respective beams.
+    s.roll+=.254*Math.sin(2.81*i)*c+.131*Math.sin(43*i)*fade(t,239.456,239.529,239.538,239.632)
+    s.jaw+=.22*c
+    s.reachL=clamp(s.reachL+.226*Math.sin(i*9.991)+c*.102)
+    s.reachR=clamp(s.reachR+.135*Math.cos(i*4.56)+c*.172)
+    s.headPitch+=.059*c
   }else{
     const {x,y,z,yaw,sit}=places[i],progress=F.people?.[i]??clamp((t-207-i%4*.61)*.16)
     r.position.set(x,y,z);r.rotation.set(0,yaw,0,'YXZ')
@@ -901,15 +938,25 @@ export function cast(scene,room){
       s.walk=progress>0&&progress<1?1:0;s.stride=progress*Math.hypot(x-target[0],z-target[1])*TAU/.14
       o.shadow.visible=true;o.shadow.position.set(r.position.x,.013,r.position.z)
     }
-    if(i===25)r.position.y-=.205*(1-S(212.4,213.97,t))
+    // The outer pair grip opposing edges of the roll, never inside it.
+    if(i>=25&&i<=28)r.rotation.y=PI+(i%2?-.24:.21)
     const to=eye.clone().sub(r.position).add(v(0,-.18,0)),d=to.length(),w=Math.atan2(to.x,to.z)-r.rotation.y
     const spin=S(i<3?196.56:i<9?201.17:205.62,i<3?197.42:i<9?202:206.44,t)
     s.headYaw=spin*Math.atan2(Math.sin(w),Math.cos(w));s.headPitch=-spin*Math.asin(clamp(to.y/d,-.93,.93))
-    s.sit=sit;s.jaw=groupJaw(t,i);s.lap=(i%4)*.19
+    s.gazeX=.018;s.gazeY=.016;s.sit=sit;s.jaw=groupJaw(t,i);s.lap=(i%4)*.19
     if(sit){
       s.headPitch+=(1-spin)*.38*Math.sin(i*10.1)
       s.headYaw+=(1-spin)*.47*Math.cos(i*17.61)
-      s.roll*=1-.57*spin
+      s.roll*=1-.48*spin
+      const tic=spin*S(210.2+.421*(i%7),210.37+.421*(i%7),t)
+      const lag=1-S(216.79,217.87,t)
+      s.roll+=tic*(.19+.161*Math.sin(3.92*i))*Math.sign(Math.cos(i*44))*lag
+      if(i>=18&&i<=24){
+        s.lap=.06+.128*(i%5)
+        s.hug=(i===19||i===21)?.84:0
+        s.headPitch+=.25*Math.cos(i*5.2)*lag
+        s.headYaw+=.244*Math.sin(i*15.7)*lag
+      }
       if(i%9===1)s.cover=1-spin
       if(i===20||i===25||i===12)s.reachL=.61*spin
       if(i===22||i===9||i===27)s.reachR=.47*spin
@@ -920,7 +967,7 @@ export function cast(scene,room){
  }
  function update(F){
  const {time:t,beats:[head,drop,foot,leave],camera,tree:fir,room:light,fire}=F
- const showing=t>=63.08&&t<174.9||t>=178&&t<194.7||t>=221&&t<243.28||t>=285.88&&t<295.695
+ const showing=t>=63.08&&t<174.9||t>=178&&t<199.74||t>=204.73&&t<219.54||t>=221&&t<243.28||t>=285.88&&t<295.695
  root.visible=showing;shadow.visible=false
  const s={time:t,tree:fir,room:light,fire,eyes:1,bear:false}
  root.rotation.set(0,0,0,'YXZ')
@@ -969,31 +1016,18 @@ export function cast(scene,room){
   s.jaw=jawMotion(t)
   s.roll=fade(t,136,137,141,142)*-.142
   s.gazeX=.186*(1-S(136.55,136.682,t))+.035;s.gazeY=-.073-.025*S(139.18,139.31,t)
+  // An irregular sliver of blue between the fingers after Nine.
+  s.peek=Math.max(fade(t,156.92,157.87,158.86,159.064),F.spotted*fade(t,159.13,159.14,166.81,167.13))
+  s.gazeX+=s.peek*(-.089+.182*S(158.17,158.24,t)-.091*S(159.32,159.44,t))
+  s.gazeY-=s.peek*.113
   shadow.visible=escape<1
- }else if(t<195){
-  const u=clamp((t-190.41)/2.42),e=u*u*(2-u)
-  root.position.copy(moveUnder.getPointAt(e))
-  s.crawl=1;s.stride=-e*moveUnder.getLength()/.16*TAU;s.walk=S(.0,.032,e)
-  s.gazeX=clamp((.014-camera.position.x)*1.99,-.313,.313);s.gazeY=-.061
-  s.roll=.085*(1-S(185.434,185.584,t))-.104*S(189.74,190,t)
-  s.jaw=.331*S(189.43,190.18,t)
-  s.headPitch=.036;s.hair=.013*Math.cos(73.4*e)
-  root.rotation.y=-.32*Math.sin(e*TAU)
+ }else if(t<199.74){
+  stalk(root,s,F)
   shadow.visible=true
+ }else if(t<220){
+  atYourShoulder(root,s,F)
  }else if(t<245){
-  const c=S(239.29,239.7,t),swing=S(241.08,242.46,t),u=clamp((t-release)/.797)
-  const roll=.32*Math.sin(swing*3.9)*(1-u)
-  root.rotation.set(.59+.15*swing,.078,0);root.position.set(.023+.086*Math.sin(swing*4.3),4.56-.033*swing,2.168-.019*swing)
-  root.rotateZ(roll)
-  Object.assign(s,{headYaw:1.33*(1-c),headPitch:.66-.166*swing,roll:-roll,reachL:1-swing,reachR:1-S(242.42,242.76,t),hair:-.26+u*.91,gazeX:-.046,gazeY:-.052,jaw:.26*c})
-  if(t>=release){
-    let start=v(-.107,4.652,2.272),end=camera.position.clone().addScaledVector(camera.getWorldDirection(v()),.019)
-    let center=start.clone().lerp(end,u);center.y=mix(start.y,end.y,u*u)
-    let forward=camera.position.clone().sub(center).normalize()
-    const aim=new T.Quaternion().setFromUnitVectors(v(0,0,1),forward)
-    root.quaternion.slerp(aim,S(.025,.84,u))
-    root.position.copy(center).sub(v(0,.188,0).applyQuaternion(root.quaternion));s.headPitch=.494*(1-S(.025,.84,u));s.jaw=.49*u
-  }
+  falling(root,s,F)
  }else{
   const u=t-lastTurn
   // The latch lets go before the return spring. The curls overshoot while
@@ -1014,11 +1048,13 @@ export function cast(scene,room){
  }
  if(showing){
   hero.pose(s)
+  afterFallPose(hero,s,F)
+  if(s.peek)uncoverOne(hero,s.peek)
   if(t>=91.6&&t<125.5&&s.sit)fitHem(hero.joints.skirt,s.sit)
   root.updateMatrixWorld(true)
   if(shadow.visible)shadow.position.set(root.position.x,t>=178?.002:.0195,root.position.z)
  }
- ensemble(F);F.pose=s
+ ensemble(F);reflect(F);F.pose=s
  }
  return {hero,crowd,update}
 }
@@ -1093,6 +1129,112 @@ export function attackTime(prev,next){
 }
 ````
 
+## src/beside.js
+
+````js
+import * as T from 'three'
+import {smooth as S,fade,v,clamp,mix} from './atelier.js'
+import {groupJaw} from './dollVoice.js'
+
+// Pivot about one shoulder. The fingers remain rigid porcelain and are
+// carried around the cheek before the spring is allowed to catch again.
+const lift=new T.Quaternion(),axis=v(.33,-.19,-.925).normalize()
+export function uncoverOne(doll,amount){
+ doll.joints.shoulderL.quaternion.premultiply(lift.setFromAxisAngle(axis,amount*.425))
+}
+
+// She sits astride the leather piping. The hands come off at different
+// times. Only after the wrists pass her cheeks can the head tip sideways.
+export function atYourShoulder(root,s,F) {
+ const {camera,time:t}=F
+ const release=S(217.983,218.217,t),tip=S(218.261,218.374,t),stop=fade(t,218.332,218.386,218.41,218.521)
+ root.position.set(.246,1.095,3.758)
+ root.rotation.y=Math.PI+.426
+ const d=camera.position.clone().sub(root.position).add(v(0,-.188,0)).applyQuaternion(root.quaternion.clone().invert())
+ const yaw=Math.atan2(d.x,d.z),pitch=-Math.atan2(d.y,Math.hypot(d.x,d.z))
+ const angle=clamp(yaw,-1.46,1.46)
+ const roll=-.746*tip-.136*stop+.043*S(218.68,219.23,t)
+ Object.assign(s,{sit:1,cover:1-release,peek:.915*fade(t,214.41,215.02,218.005,218.191),
+  headYaw:angle*(.111+.848*release),headPitch:.012+release*(pitch+.049)+.098*stop,roll,
+  jaw:groupJaw(t,0)+.57*S(218.54,218.761,t),hair:.231*stop-.16*fade(t,218.26,218.34,218.35,218.56)})
+ const look=d.applyQuaternion(lift.setFromEuler(new T.Euler(s.headPitch,s.headYaw,roll,'YXZ')).invert())
+ s.gazeX=.018+clamp(Math.atan2(look.x,look.z),-.33,.33)
+ s.gazeY=.02-clamp(Math.atan2(look.y,Math.hypot(look.x,look.z)),-.31,.31)
+}
+````
+
+## src/catchlights.js
+
+````js
+import * as T from 'three'
+import {v,fade,smooth as S} from './atelier.js'
+
+// Reflections from the curved glass, attached to the articulated eyes.
+// The depth buffer keeps glints behind the rail, hands and hair.
+export function glassReflections(scene,dolls){
+ const count=2*dolls.length,points=new T.BufferGeometry()
+ const pos=new T.BufferAttribute(new Float32Array(3*count),3)
+ const energy=new T.BufferAttribute(new Float32Array(count),1)
+ points.setAttribute('position',pos);points.setAttribute('energy',energy)
+ const shader=new T.ShaderMaterial({
+   transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+   uniforms:{widthPx:{value:1800}},
+   vertexShader:`
+   attribute float energy; varying float gleam;
+   uniform float widthPx;
+   void main(){
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     gl_Position=projectionMatrix*p;
+     float footprint=.00454*widthPx*projectionMatrix[0][0]*.5/max(.07,-p.z);
+     float size=clamp(footprint,1.42,6.4);
+     gleam=energy*min(1.,max(.44,footprint/size));
+     gl_PointSize=3.*size;
+   }`,
+   fragmentShader:`
+   varying float gleam;
+   void main(){
+     vec2 v=(gl_PointCoord-.5)*3.;
+     float r=dot(v,v);
+     float core=exp(-5.63*r)+.041*exp(-1.27*r);
+     gl_FragColor=vec4(vec3(1.,.882,.69)*gleam*core,1.);
+   }`
+ })
+ const glints=new T.Points(points,shader)
+ glints.frustumCulled=false;glints.name='Fire reflected in glass pupils';scene.add(glints)
+ const a=v(),f=v(),view=v(),aim=v(),z=v(0,0,1)
+ return F=>{
+   const {time:t,camera,quality}=F
+   const lamp=F.torch*fade(t,237.19,238.59,242.77,243.18)
+   const warm=fade(t,195.32,196.4,219.22,219.39)
+   glints.visible=lamp+warm>0
+   if(!glints.visible)return
+   const width=[900,1920,2560,3840][quality]
+   shader.uniforms.widthPx.value=width*Math.min(1,camera.aspect)
+   camera.getWorldDirection(aim)
+   let n=0
+   for(let i=0;i<dolls.length;i++){
+     const o=dolls[i]
+     if(!o.root.visible)continue
+     o.root.updateMatrixWorld(true)
+     for(let eye of [o.joints.eyeL,o.joints.eyeR]){
+        a.setFromMatrixPosition(eye.matrixWorld)
+        f.copy(z).transformDirection(eye.matrixWorld)
+        view.subVectors(camera.position,a).normalize()
+        const falloff=S(.842,.993,f.dot(view))
+        const power=falloff*(.71+.29*Math.sin(18.272*i))*(lamp*6.37*S(.79,.938,-view.dot(aim))+1.36*warm)
+        if(power<.014)continue
+        a.addScaledVector(f,.006).addScaledVector(view,.0105)
+        a.y+=.00159;a.x-=.00135
+        pos.setXYZ(n,a.x,a.y,a.z)
+        energy.setX(n,power);n++
+     }
+   }
+   points.setDrawRange(0,n)
+   pos.needsUpdate=energy.needsUpdate=true
+ }
+}
+````
+
 ## src/contact.glsl
 
 ````glsl
@@ -1138,6 +1280,7 @@ import {materials,tuneDoll} from './dollMaterials.js';
 import {headRig} from './dollHead.js';
 import {hairRig} from './dollHair.js';
 import {trunk,craftLeg,craftArm,teddy} from './dollTailor.js';
+import {brace} from './stalk.js';
 
 const axis=V(0,0,1), Q=()=>new T.Quaternion();
 function orient(direction,outward=axis){
@@ -1230,15 +1373,23 @@ export function createDoll({detail='hero',seed=0}={}){
    const stance=((s.stride/PI%1)+1)%1;
    base.position.y=-3.7*sq(1-2*stance)*s.walk*(1-crawl)*(1-sitting);
    spine.position.y=-crawl*s.walk*(2.6+2.2*cos(2*s.stride));
+   if(crawl&&s.stalk){spine.rotation.x+=s.stalk.bend;spine.position.y=0}
    body.key.rotation.z=s.key;
    body.skirt.rotation.set((low?-1.15*sitting:0)+crawl*1.41-.37*s.hair*(1-sitting)-.038*s.walk*cos(s.stride),variant*.21,.06*s.walk*sin(s.stride));
    body.skirt.scale.set(1+.06*sitting+.037*variant,1-.04*sitting,.985-(low?.57*sitting:0)-.12*crawl);
+   if(crawl&&s.stalk){
+     // With the trunk horizontal, keep the waistband on the actual stays.
+     body.skirt.position.set(0,35,-12).applyQuaternion(spine.quaternion);
+     body.skirt.rotation.x+=.422;
+     body.skirt.scale.y=.534;
+   }else if(body.skirt.position.z)body.skirt.position.set(0,35,0);
    if(!low)for(const item of body.skirt.children){
      item.morphTargetInfluences[0]=s.sit*(1-s.floorSit);
      item.morphTargetInfluences[1]=s.floorSit;
    }
    head.head.quaternion.copy(spine.quaternion).invert().multiply(Q().setFromEuler(new T.Euler(s.headPitch,s.headYaw,s.roll+PI*crawl,'YXZ')));
    head.pose(s);hair.pose(s);
+   if(crawl&&s.stalk)return brace(s,head,arm,leg,solve,orient);
    for(let a of arm)arms(a,s);
    for(let l of leg)legs(l,s)
  }
@@ -2003,7 +2154,8 @@ function plates(head,jaw,A,low){
      const rim=sqrt(sq(d/12.6)+sq(u/(u>0?7.84:6.29)));
      const lid=exp(-sq((rim-1)*2.47));
      const mouth=sm(14.7,6.8,X)*sm(4.5,1,abs(y-lipLine(x)));
-     return c.lerp(C(0x48141e),mouth*.67).multiplyScalar(1-.64*lid)
+     const socket=exp(-sq(rim*.71))
+     return c.lerp(C(0x321019),mouth*.91).multiplyScalar((1-.848*lid)*(1-.83*socket))
    }:blush;
    const skin=mesh(part,A.plates,key,()=>surface(n,h,shape,tint,sign<0,norm));
    if(!low&&isJaw&&k<2){
@@ -2047,7 +2199,7 @@ function eyeAssembly(head,A,sign,low){
  const q=low?'d':'h';
  if(low){
    mesh(ball,A.skin,'farEye',()=>[
-     ell(0,0,0,R,R,R,0xb29d89,12,9),ell(0,0,11.03,7.18,7.27,3.2,0x172239,11,8),
+     ell(0,0,0,R,R,R,0x716661,12,9),ell(0,0,11.03,8.34,8.61,3.2,0x111320,11,8),
      ell(0,0,13.1,4.32,4.32,1.36,0x070610,8,5),ell(-1.9,2.13,14.12,.89,.89,.51,0xffebcd,6,4)
    ]);
  }else{
@@ -3095,6 +3247,174 @@ export function makeMarks(){
 }
 ````
 
+## src/falling.js
+
+````js
+import * as T from 'three'
+import {v,smooth as S,clamp,mix,fade} from './atelier.js'
+
+const first=241.095,release=242.476,hit=243.26,flight=hit-release
+const grip=v(-.077,4.718,2.175),right=v(-.083,.191,-.055)
+const headHeight=.188,centre=.073
+const rotation=(x,y,z,order='YXZ')=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,order))
+
+// The right palm stays on the front edge of the 4.75 m beam. The loose
+// shoulder drops first, then the shoes pass under it and swing back.
+function suspended(t){
+ const d=Math.max(0,t-first),load=S(0,.19,d)
+ const swing=(1-Math.cos(7.05*d))*Math.exp(-.93*d)
+ const slip=S(242.25,release,t)
+ const roll=-.52*swing-.24*load-.19*slip
+ const pitch=.858-.33*swing-.1*load+.086*slip
+ const q=rotation(pitch,-.16*swing,roll,'ZYX')
+ const p=grip.clone().sub(right.clone().applyQuaternion(q))
+ return {q,p,roll,swing}
+}
+const start=suspended(release)
+const launch=start.p.clone().add(v(0,centre,0).applyQuaternion(start.q))
+const endRotation=rotation(1.45,-.036,-.21)
+// At impact a single eye sweeps across the centre of the lens. Keep
+// this offset in world space so the camera's recoil cannot steer her.
+const endOffset=v(.033,.093,-.02).sub(v(0,headHeight-centre,0).applyQuaternion(endRotation))
+
+export function falling(root,s,F){
+ const {time:t,camera}=F
+ const turn=S(239.29,239.69,t),u=clamp((t-release)/flight)
+ const {p,q,roll,swing}=t<release?suspended(t):start
+ root.quaternion.copy(q)
+ root.position.copy(p)
+ if(t>=release){
+   // Parabola through the centre of mass, not the chin. The head is
+   // offset from that same moving body on both sides of the release.
+   const target=camera.position.clone().add(endOffset)
+   root.quaternion.slerp(endRotation,S(0,.81,u))
+   root.rotateZ(-.34*Math.sin(u*Math.PI*1.18)* (1-S(.53,.93,u)))
+   root.rotateY(.246*Math.sin(u*Math.PI)* (1-S(.55,.88,u)))
+   root.position.lerpVectors(launch,target,u)
+   root.position.y+=4.905*flight*flight*u*(1-u)
+   root.position.sub(v(0,centre,0).applyQuaternion(root.quaternion))
+ }
+ const toEye=camera.position.clone().sub(root.position)
+   .applyQuaternion(root.quaternion.clone().invert()).sub(v(0,headHeight,0)).normalize()
+ const neck=fade(t,241.84,242.12,242.66,242.91)
+ const snap=fade(t,243.035,243.133,243.196,243.256)
+ const air=S(.09,.69,u)
+ Object.assign(s,{
+   headYaw:mix(1.31,Math.atan2(toEye.x,toEye.z),turn),
+   headPitch:mix(.25,-Math.asin(toEye.y),turn)+.155*snap,
+   roll:mix(-.19,-.31*roll+.091*neck,turn)*(1-air)-.084*snap,
+   gazeX:.018+.16*fade(t,239.28,239.39,239.41,239.61),
+   gazeY:.015-.164*snap,
+   jaw:0,hair:-.15+.48*swing*(1-air)+.86*air
+ })
+}
+
+// Each wrist target uses the actual shoulder, elbow and wrist pivots in
+// millimetres. Local -Y follows the forearm, +Z faces the back of the hand.
+function orient(along,out){
+ const y=along.clone().normalize().negate()
+ const x=v().crossVectors(y,out).normalize()
+ return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,v().crossVectors(x,y)))
+}
+const hooked=rotation(.858,0,0).multiply(orient(v(0,.85,-.54),v(0,1,1)))
+function reach(j,side,goal,pole,hand,i){
+ const a=j['shoulder'+side],b=j['elbow'+side],w=j['wrist'+side]
+ const l=-b.position.y,r=-w.position.y
+ const axis=goal.sub(a.position),length=axis.length(),stop=l+r-3
+ const d=length<stop?length:stop+2.9*(1-Math.exp((stop-length)/2.9))
+ axis.normalize()
+ const k=(l*l-r*r+d*d)/(2*d)
+ const bend=pole.addScaledVector(axis,-pole.dot(axis)).setLength(Math.sqrt(Math.max(0,l*l-k*k))).addScaledVector(axis,k)
+ // Keep both sleeve seams normal to the bend plane. A fixed forward
+ // axis would spin the cuff when the forearm points straight at us.
+ const front=v().crossVectors(bend,axis).multiplyScalar(i)
+ a.quaternion.copy(orient(bend,front))
+ const fore=orient(axis.multiplyScalar(d).sub(bend),front)
+ b.quaternion.copy(a.quaternion).invert().multiply(fore)
+ w.quaternion.copy(fore).invert().multiply(hand)
+}
+
+// The fingertips and their painted nails are parts of a single ceramic
+// mesh. Bend only a private copy, preserving the cached mould for replay.
+const hands=new WeakMap()
+function fingers(mesh,i,spread,curl){
+ if(!hands.has(mesh)){
+   const rest=mesh.geometry,grasp=rest.clone()
+   grasp.attributes.position.setUsage(T.DynamicDrawUsage)
+   grasp.attributes.normal.setUsage(T.DynamicDrawUsage)
+   grasp.computeBoundingSphere()
+   grasp.boundingSphere.radius+=15
+   hands.set(mesh,{rest,grasp})
+ }
+ const {rest,grasp}=hands.get(mesh)
+ mesh.geometry=grasp
+ const a=rest.attributes.position.array,b=rest.attributes.normal.array
+ const p=grasp.attributes.position,n=grasp.attributes.normal
+ // craftArm appends five digits. Each tube, ellipsoidal tip and inlaid
+ // nail follows the same knuckle, leaving the shorter thumb untouched.
+ const vertices=14*10+13*10+13*13
+ const base=p.count-5*vertices
+ for(let k=3*base;k<3*(base+4*vertices);k+=3){
+   const x=a[k],y=a[k+1],z=a[k+2]
+   if(y>=-17)continue
+   const id=Math.floor((k/3-base)/vertices),joint=i*(id-1.5)*4.93
+   const angle=spread*(joint/8)*S(-17,-23,y)
+   const flex=curl*S(-20,-27,y)*(.57+id*.18)
+   const c=Math.cos(angle),s=Math.sin(angle),h=Math.cos(flex),g=Math.sin(flex)
+   const pos=h*(y+24)-g*(z-1)-5,nor=h*b[k+1]-g*b[k+2]
+   p.setXYZ(k/3,joint+c*(x-joint)-s*pos,-19+s*(x-joint)+c*pos,1+g*(y+24)+h*(z-1))
+   n.setXYZ(k/3,c*b[k]-s*nor,s*b[k]+c*nor,g*b[k+1]+h*b[k+2])
+ }
+ p.needsUpdate=n.needsUpdate=true
+}
+
+export function afterFallPose(hero,s,F){
+ const {joints:j}=hero,t=F.time
+ const active=t>=221&&t<243.28
+ const air=S(release+.046,release+.49,t)
+ for(const anchor of j.curls){
+   const side=Math.sign(anchor.position.x)
+   const lift=active?air*(.32+.128*Math.sin((t-release)*11.38+side)):0
+   anchor.rotation.set(lift*.71,0,side*lift)
+ }
+ for(const i of [1,-1]){
+   const side=i===1?'L':'R'
+   const mesh=j['wrist'+side].children.find(o=>o.isMesh)
+   if(!active){
+     const hand=hands.get(mesh)
+     if(hand)mesh.geometry=hand.rest
+     continue
+   }
+   const u=clamp((t-release)/flight)
+   const drop=i===1?S(first,first+.35,t):S(release,release+.233,t)
+   const strike=i===1?S(.29,.77,u):S(.49,.86,u)
+   const close=S(i===1?.814:.904,.975,u)
+   const swept=Math.sin(Math.PI*drop)
+   const goal=v(i*83,191,-55).lerp(v(i*112,34,32),drop)
+   goal.x+=i*58*swept
+   goal.z+=42*swept
+   goal.lerp(v(i*(94-13*close),142+19*i,94+7*close),strike)
+   const pole=v(i,.07,-.47).lerp(v(i*.87,-.56,-.13),strike)
+   // Interpolate from the orientation at release. Choosing the shortest
+   // arc from a moving wrist every frame can switch arcs mid-swing.
+   const pivot=i===1?rotation(.858,0,0):t<release?hero.root.quaternion:start.q
+   const hand=pivot.clone().invert().multiply(hooked)
+   hand.slerp(orient(v(i*.41,-.83,.35),v(i,.02,.65)),drop)
+   hand.slerp(orient(v(-i*(.3+.16*close),.75+.23*i,.69),v(i*(1.3-.75*i),.21,-.8)),strike)
+   reach(j,side,goal,pole,hand,i)
+   fingers(mesh,i,.09+.3*strike,.49*(1-drop)+.08*drop+.86*close)
+   j['hip'+side].rotation.x+=.09*drop+(.083+.048*i)*strike
+   j['hip'+side].rotation.z+=i*(.061*drop+.066*strike)
+   j['knee'+side].rotation.x+=.13*drop+(.32+.22*i)*strike
+   j['ankle'+side].rotation.x-=.145*drop
+ }
+ if(active){
+   j.skirt.rotation.x=.203*air-.07*(1-air)*s.hair
+   j.skirt.rotation.z=.076*air
+ }
+}
+````
+
 ## src/film.glsl
 
 ````glsl
@@ -3220,7 +3540,9 @@ void main(){
 ````js
 import {lastPose} from "./lastPose.js"
 import * as T from 'three'
-import {V,C,group,mesh,surface,ell,pipe,makeRing,rand,sm,sat,mix,PI,TAU,sin,cos,abs,max,min} from './dollForm.js'
+import {splitRims,lining} from './ruptureRelief.js'
+import {brokenSmile,socket} from './ruptureChina.js'
+import {V,C,group,rand,sm,PI,TAU,sin,cos} from './dollForm.js'
 
 // Hairline glaze fractures are laid out in the material coordinates of the
 // unbroken mould. Each rigid shard subsequently carries its piece of the map.
@@ -3273,63 +3595,20 @@ export function stressLines(){
 // Uneven broken blades of china line the ragged edges of the two plates.
 // They slide out from behind the painted lip, never replacing the face.
 export function failureRig(head,jaw,A,edge){
- const R=rand(8839),chips=[],halves=[],catches=[]
+ const rims=splitRims(head,jaw,A),bellows=lining(head)
+ // Preserve the original ballistic sequence independently of crown topology.
+ const R=rand(2107464557),chips=[],halves=[],catches=[]
  const enamel=new T.MeshStandardMaterial({color:0xfff5dd,roughness:.29,metalness:.09,vertexColors:true,side:T.DoubleSide})
  const blackened=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.6,side:T.DoubleSide})
- function splinter(root,rx,ry,height,tilt,sign,depth,shade){
-   const [x,y,z]=root,n=12,m=10
-   const curve=2.85*(R()-.5),skew=R()*.6
-   return surface(n,m,(u,v,i,j)=>{
-     const a=TAU*u
-     const r=(.75+.25*sin(PI*v))*(.052+.948*Math.pow(1-v, .315+skew*.76))
-     const cut=.85+.15*abs(cos(3*a+.5+skew))
-     const off=rx*r*sin(a)
-     return [x+off+tilt*v+curve*v*v,y+sign*(height*v-.42*cos(a)*sin(PI*v)),z+ry*r*cos(a)*cut+depth*v+.7*sin(v*PI)]
-   },(x,y,z,i)=>{
-     const t=Math.floor(i/(n+1))/m,k=i%(n+1)
-     return C(0x51301e).lerp(C(shade),sm(0,.42,t)).multiplyScalar((.69+.3*cos(k*TAU/n-.35))*(1-.24*R()))
-   })
- }
  for(const lower of [false,true]){
    const tray=group(lower?jaw:head,0,lower?18:0,lower?5:0,'Detached ceramic border')
    const sign=lower?1:-1,y0=lower?-31:-32
-   const teeth=[],trim=[]
-   for(let layer=0;layer<2;layer++){
-     const count=layer?17:15
-     for(let i=0;i<count;i++){
-       const a=(i-(count-1)*.5)*(.084+(layer?-.017:0))+.018*(R()-.5)+(lower?.026:0)
-       const p=edge(a)
-       const depth=layer?7.5:1.4
-       const size=(layer?.73:1)*(.9+.23*R())
-       const length=(4.3+R()*4.8+(i%4===2?3.64:0))*(lower?1.11:1)*size
-       const root=[p.x,p.y-sign*(layer?-.2:1.65),p.z-depth]
-       const shade=layer?0x978471:(i%4===1?0xdebe90:0xffe7c4)
-       teeth.push(splinter(root,(2.15+R()*.56)*size,1.62*size,length,1.8*(R()-.5)-.048*p.x,sign,lower?-.95:-1.99,shade))
-       if(!layer){
-         const t=R()*.43+.81
-         trim.push(ell(root[0],root[1]+sign*.22,root[2]-.55,2.5*t,1.62*t,1.4,0x38221b,10,6))
-       }
-     }
-   }
    const hook=group(tray,0,y0,43)
    const bank=group(hook,0,-y0,-43)
-   mesh(bank,enamel,'Glaze prongs '+sign,()=>teeth)
-   mesh(bank,blackened,'Ochre roots '+sign,()=>trim)
-   halves.push({tray,hook,sign})
+   brokenSmile(bank,lower,edge,A,blackened)
+   halves.push({tray,hook,sign,y0})
  }
- // Wound brass catch, oxidised claws and the bottom of a dark glass cup.
- for(let s of [-1,1]){
-   const eye=group(head,21.15*s,-3.85,0,'Recessed socket bezel')
-   mesh(eye,blackened,'Socket seats '+s,()=>[
-     makeRing(a=>[12.6*cos(a),8.98*sin(a),33+1.52*cos(a)*s],.57,0x30221e,54,6),
-     makeRing(a=>[11.04*cos(a),8.3*sin(a),30.1+1.93*cos(a)*s],.46,0x624025,59,6),
-     ...Array.from({length:7},(_,n)=>{
-       const a=PI*(1.04+n*.154),x=12.27*cos(a),y=9.53*sin(a)
-       return pipe([[x,y,33],[x*.88,y*.84,32.22],[x*.78,y*.75,30.6]],.33,0x553020,7,5)
-     })
-   ])
-   catches.push(eye)
- }
+ for(const s of [-1,1])catches.push(socket(head,s,A,blackened))
  // Spall leaves the rim with the velocity of the dislocated jaw. These
  // slivers go ballistic in the room after release. Use millimetres so
  // gravity and launch speeds are independent of the doll's model scale.
@@ -3363,12 +3642,16 @@ export function failureRig(head,jaw,A,edge){
  }
  return s=>{
    const elapsed=s.time-295,b=s.breakage
+   rims(b);bellows(b)
    for(let eye of catches)eye.visible=b>.22
-   for(let {tray,hook,sign} of halves){
+   for(let {tray,hook,sign,y0} of halves){
      const f=sm(sign===1?.25:.215,.83,b)
-     tray.visible=f>0
+     // The wider studs are hidden until there is physical clearance behind the lip.
+     tray.visible=b>.37
      hook.rotation.x=-sign*(1-f)*1.53
-     hook.position.z=43-(1-f)*5.4
+     // Compensate for the lower tooth bed pitching forward with the jaw.
+     hook.position.y=y0-(sign>0?7.62:0)*(1-f)
+     hook.position.z=43-(1-f)*11.6
    }
    const active=elapsed>.23&&elapsed<.558
    if(active){
@@ -3449,7 +3732,7 @@ export function sight(world){
   }
  }
  function reset(t=0){
-  return {beats:chairTimes.map((a,i)=>S(a,a+changes[i],t)),watch:0,escape:S(170.23,173.36,t),off:0,people:actors.crowd.map((d,i)=>clamp((t-207-i%4*.61)*.152)),away:actors.crowd.map(()=>0),dwell:checks.map(()=>0),completed:checks.map(([x])=>x<t),isHeld:'',hold:0}
+  return {spotted:0,lookedAway:0,beats:chairTimes.map((a,i)=>S(a,a+changes[i],t)),watch:0,escape:S(170.23,173.36,t),off:0,people:actors.crowd.map((d,i)=>clamp((t-207-i%4*.61)*.152)),away:actors.crowd.map(()=>0),dwell:checks.map(()=>0),completed:checks.map(([x])=>x<t),isHeld:'',hold:0}
  }
  function advance(state,F,dt){
   let t=F.time,n=t+dt,why=''
@@ -3474,6 +3757,18 @@ export function sight(world){
      if(state.watch<.47)freeze(seenAt[j],'return-'+j)
     }
    }
+  }
+  // An unguarded peek lasts only while the spectator looks away.
+  // A short hold makes the gesture readable on returning, even at 20 fps.
+  if(t>159.44&&t<167.18){
+    const fixed=within(hero.anchors.eyes.getWorldPosition(v()),-.55)
+    if(!fixed){
+      state.lookedAway+=dt
+      if(state.lookedAway>.29)state.spotted=clamp(state.spotted+dt*3.41)
+    }else{
+      state.lookedAway=0
+      state.spotted=clamp(state.spotted-dt*2.03)
+    }
   }
   if(t>169.01&&t<175&&state.escape<1){
    state.off=visible(hero)?0:state.off+dt
@@ -4948,15 +5243,40 @@ export function lighting(scene,renderer){
   bounce.intensity=close*(.093+.037*room+.082*north)+.029*upstairs+.084*fade(t,243.05,243.2,243.244,243.268)
   if(t>=154&&t<=176.88){
    special.position.set(1.005,.176,.115);special.color.setHex(0xff9851)
-   special.intensity=.136*flick*fade(t,154,156,169.06,170.746)
+   special.intensity=(.122+.065*fade(t,156.91,157.85,158.76,159.23))*flick*fade(t,154,156,169.06,170.746)
+   const watch=fade(t,156.3,157.83,158.84,159.47)
+   bounce.position.set(1.91,.341,.01)
+   bounce.color.setHex(0x8cbbec)
+   bounce.intensity=.011+.124*watch
   }
-  else if(t>=180&&t<195){special.position.set(-.406+S(185.3,186.89,t)*.242,.194+.089*S(186.7,188.8,t),-5.189);special.color.setHex(0xedc6a5);special.intensity=.107*S(182.85,186.54,t)*(1-S(192.1,194.45,t))}
+  else if(t>=180&&t<195){
+    // Two blades of reflected light between the chair legs.
+    const turn=S(185.17,186.93,t),away=S(190.39,192.37,t)
+    special.position.set(-.467+.192*turn-.081*away,.182+.036*turn,-5.225-1.39*away)
+    special.color.setHex(0xffbf8c)
+    special.intensity=(.083+.058*away)*S(183.42,185.69,t)*(1-S(192.16,193.4,t))
+    bounce.position.set(.667-.27*away,.378,-5.98-1.22*away)
+    bounce.color.setHex(0x86b3ea)
+    bounce.intensity=.312*fade(t,184.83,186.98,191.99,193.18)
+  }
   else if(t>=195&&t<221){
     const reach=fade(t,204.31,205.15,209.44,212.32)
     special.position.copy(camera.position).add(v(-.27,.41,.08)).lerp(v(.463,2.88,2.781),reach)
-    special.color.setHex(0xffdec3);special.intensity=upstairs*(.623+.46*reach)
+    special.color.setHex(0xffdec3);special.intensity=upstairs*(.36+.67*reach)
+    const near=fade(t,214.68,217.69,219.27,219.41)
+    // Fireplace seen from below, the cold window clips one temple.
+    const watch=S(217.6,217.84,t)
+    special.position.lerp(v(-.113,1.103,3.681),watch)
+    special.color.lerp(new T.Color(0xff813f),watch)
+    special.intensity=mix(special.intensity,.035*upstairs,watch)
+    bounce.position.lerp(v(.556,1.307,3.664),near)
+    bounce.color.lerp(new T.Color(0x7faff4),near)
+    bounce.intensity=mix(bounce.intensity,.103*upstairs,near)
+    sky.intensity*=1-.71*near;scene.environmentIntensity*=1-.84*near
+    key.intensity*=1-.97*near;moon.intensity*=1-.52*near
+    sconce.intensity*=1-.72*near
   }else if(t>=236.15&&t<243.275){
-    special.position.set(.366,3.35,1.35);special.color.setHex(0x9fb2d1);special.intensity=.68*fade(t,236.17,238.97,242.99,243.239)
+    special.position.set(.366,3.35,1.35);special.color.setHex(0x9fb2d1);special.intensity=.881*fade(t,236.17,238.97,242.99,243.239)
   }
   else {special.position.set(-.466,.69,1.889+.252*S(270,273,t));special.color.setHex(0xffbb69);special.intensity=.107*room*flick}
   const rushing=1-S(242.93,243.24,t)
@@ -4973,7 +5293,7 @@ export function lighting(scene,renderer){
   }else{
    torch.color.setHex(0xfff5dd);torch.angle=.315+beam*.111;torch.penumbra=.63+beam*.124
    torch.shadow.camera.near=.038;torch.shadow.bias=-.00012
-   torch.intensity=F.torch*(.019+(14.4-4.6*beam)*Math.pow(rushing,1.48))
+   torch.intensity=F.torch*(.012+(14.4-4.6*beam)*Math.pow(rushing,1.48))
   }
   if(t>295&&t<296){
     // The practicals fall behind her rising head. A narrow cold edge
@@ -4982,13 +5302,22 @@ export function lighting(scene,renderer){
     sky.intensity*=1-.86*dark;fire.intensity*=1-.76*dark;coals.intensity*=1-.48*dark
     scene.environmentIntensity*=1-.7*dark
     key.intensity*=1-.76*dark;fir.intensity*=1-.84*dark;sconce.intensity*=1-.9*dark
-    moon.intensity*=1+.58*dark
-    special.position.set(.173,1.061,3.229+.149*step)
+    moon.intensity*=1+.19*dark
+    special.position.set(.156,1.048,3.176+.121*step)
     special.color.setHex(0xa6ceff)
-    special.intensity=.159*dark
-    bounce.position.set(-.198,.687+.142*step,3.25+.113*step)
-    bounce.color.setHex(0xffb681)
-    bounce.intensity=.098-.026*dark
+    special.intensity=.118*dark
+    bounce.position.set(-.175,.651+.139*step,3.201+.106*step)
+    bounce.color.setHex(0xff9354)
+    bounce.intensity=.098-.05*dark
+  }
+  if(t>239&&t<243.28){
+    // Let the beam pass behind the jaw. The hands occlude its centre.
+    const rush=fade(t,242.71,243.156,243.25,243.276)
+    bounce.position.copy(camera.position).add(v(.229,-.193,-.108).applyQuaternion(camera.quaternion))
+    bounce.color.setHex(0x89a3c9)
+    bounce.intensity=.146*rush
+    torch.intensity*=(1-.26*rush)*(1-.37*fade(t,239.26,239.51,242.31,242.92))
+    torch.color.lerp(new T.Color(0xc9d5e4),.62*fade(t,239,239.51,242.52,242.94))
   }
   const sh=F.torch>.005||t<0
   const active=t>49&&t<124||t>129&&t<146||t>178&&t<220||t>=270
@@ -6862,6 +7191,180 @@ export function palette(){
 }
 ````
 
+## src/ruptureChina.js
+
+````js
+import {C,group,mesh,surface,ell,pipe,makeRing,rand,sm,PI,TAU,sin,cos,abs,max} from './dollForm.js'
+
+// Deliberately uneven heights in mm. A few surviving crowns have a scalloped
+// cutting edge. Others are only a cracked sleeve over a dark metal stud.
+const heights=[
+ [8.2,4.6,9.1,7.1,13.78,3.8,12.6,7.7,5.9,11.2,15.18,7.4,4.3,8.2],
+ [6.1,8.4,11.2,4.1,12.51,7.3,6.3,13.2,6.2,4.8,9.4,9.7,14.1,4.4,7.6]
+]
+function crown(R,p,a,l,w,sign,back,i){
+ const n=20,m=14
+ const slant=R()*2.57-1.31,turn=a*.93+R()*.96-.48
+ const lean=(R()-.5)*3.21-p.x*.051,loss=R()*.38+.16+(l>11?.138:0),chip=R()*1.48-.74
+ const snap=(i%4===1||i%6===2),defect=(snap?.21:.044)*l
+ const depth=sign>0?-.68:-.24
+ const hue=back?0xb99a73:[0xe4ccab,0xd9b481,0xf9e4cb,0xeeddd1,0xe9d4bb][i%5]
+ const rounded=x=>Math.sign(x)*Math.pow(abs(x),.58)
+ return surface(n,m,(u,t,k,j)=>{
+   const x=rounded(sin(TAU*u)),z=rounded(cos(TAU*u))
+   const v=j===0?0:j<m-3?(j-1)/(m-4)*.932:j===m-3?.972:1
+   const cap=(j===0||j===m)?0:j===m-1?.82:1
+   const split=sm(.49,.04,abs(x-chip))*(.74+.26*z)
+   const cut=(slant*x-defect*split+sin(31*x+15*z)*.22-.32*x*x)*cap
+   const f=sm(.56,1,v)
+   const width=.71+.38*sm(.0,.46,v)-loss*f-.22*split*f
+   const X=w*(cap*(width*x+.072*sin(6*x)*v)+.11*slant*v*v)
+   const Z=(.68+.35*sm(.03,.46,v)-.51*f-.17*split*f)*cap*z*w
+   const d=l*v+cut*f-.33*(1-cap)
+   return [p.x+X*cos(turn)+Z*sin(turn)+lean*v,
+           p.y+sign*(d-1.98-.27*z*sin(v*PI)),
+           p.z+Z*cos(turn)-X*sin(turn)+depth*d+.89*sin(PI*v)-.38*split*f*cap]
+ },(x,y,z,k)=>{
+   const t=(Math.floor(k/(n+1))-1)/(m-3),a=(k%(n+1))/n*TAU
+   const stain=.29+.058*cos(6*a)+.07*R()
+   const root=C(0x28110d).lerp(C(0x975936),sm(.12,stain,t))
+   const face=root.lerp(C(hue),sm(stain,.56,t))
+   const occlusion=(.52+.48*max(0,cos(a)))*(.84+.23*R())*(back?.68:1)
+   return face.multiplyScalar(occlusion*(t>1?.53:1))
+ },sign<0)
+}
+
+export function brokenSmile(bank,lower,edge,A,metal){
+ const sign=lower?1:-1,heightsMM=heights[+lower],R=rand(10231+sign)
+ const crowns=[],studs=[]
+ for(let i=0;i<heightsMM.length;i++){
+   const a=(i-.5*(heightsMM.length-1))*.091+.017*(R()-.5)+(lower?.024:0)
+   const p=edge(a),l=heightsMM[i]
+   p.z-=1.96+.83*R()
+   crowns.push(crown(R,p,a,l,1.82+.39*R(),sign,false,i))
+   studs.push(ell(p.x,p.y-.13*sign,p.z-.59,2.16,1.37,.98,i%3?0x38231e:0x543625,10,7))
+   if(i%5!==0&&i%6!==4){
+     const inner=edge(a+.044)
+     inner.z-=5.9+1.8*R()
+     crowns.push(crown(R,inner,a,5.56+5.56*R(),1.41+.39*R(),sign,true,i))
+   }
+ }
+ mesh(bank,A.skin,'Crazed incisors '+sign,()=>crowns)
+ mesh(bank,metal,'Oxidised studs '+sign,()=>studs)
+}
+
+// The original glass catches the room light even after its counterweight
+// falls. A much smaller splinter of silvering remains behind that dome.
+// The retracted eye itself uncovers it, so the iris still has real parallax.
+export function socket(head,s,A,metal){
+ const eye=group(head,21.15*s,-3.85,0,'Recessed socket bezel')
+ const R=rand(4047+s)
+ mesh(eye,metal,'Socket seats '+s,()=>[
+   makeRing(a=>[12.6*cos(a),8.98*sin(a),33+1.52*cos(a)*s],.57,0x30221e,54,6),
+   makeRing(a=>[11.04*cos(a),8.3*sin(a),30.1+1.93*cos(a)*s],.46,0x624025,59,6),
+   ...Array.from({length:8},(_,n)=>{
+     const a=PI*(.98+n*.145+.072*R()),x=12.27*cos(a),y=9.53*sin(a)
+     const k=.61+.25*R()
+     return pipe([[x,y,33],[x*.88,y*.84,32.22],[x*k,y*(k-.04),28.2]],t=>.33-.17*t,0x68412d,7,5)
+   })
+ ])
+ const n=100,m=15
+ mesh(eye,A.inner,'Tarnished glass silvering '+s,()=>surface(n,m,(u,v)=>{
+   const a=u*TAU,r=v*(4.49+.094*sin(a*9+s)+.068*sin(a*29))
+   return [r*cos(a)+.61-.69*s,-1.52+r*sin(a),23.52-.07*r*r]
+ },(x,y,z,k)=>{
+   const a=k%(n+1)/n*TAU,v=Math.floor(k/(n+1))/m
+   const pigment=C(0x020103).lerp(C(0x74858b),sm(.27,.43,v))
+     .lerp(C(0xcec8b1),sm(.51,.64,v)).lerp(C(0x0a1117),sm(.61,.85,v))
+   const ray=.46+.15*sin(42*a+v+2*sin(11*a))+.42*R()
+   return pigment.multiplyScalar(ray*(.76-.19*sin(a)+.12*sin(3*a)))
+ },true)).castShadow=false
+ return eye
+}
+````
+
+## src/ruptureRelief.js
+
+````js
+import {V,C,mesh,surface,rand,sm,sin,cos,abs,PI} from './dollForm.js'
+
+// Sample the outer loop of each rigid porcelain plate directly from its
+// indexed mould. A narrow lip of white slip overhangs rough umber bisque.
+// The parent plate supplies all motion, including the brief impact rebound.
+export function splitRims(head,jaw,A){
+ const rims=[]
+ for(const parent of [head,jaw])for(const plate of parent.children){
+   const skin=plate.children.find(m=>m.material===A.plates)
+   if(!skin||!plate.children.some(m=>m.material===A.inner))continue
+   const rim=mesh(plate,A.inner,skin.name+' · exposed bisque',()=>{
+     const {position:P,normal:N,uv}=skin.geometry.attributes
+     const width=Math.round(1/uv.getX(1))+1,rows=P.count/width
+     const r=rand(width*93+rows*7+P.getX(0)*153)
+     const border=(start,step,inside,n)=>{
+       const points=[]
+       for(let i=0;i<=n;i++){
+         const k=start+i*step,o=V().fromBufferAttribute(P,k),normal=V().fromBufferAttribute(N,k)
+         const tangent=V().fromBufferAttribute(P,k+(i<n?step:0)).sub(V().fromBufferAttribute(P,k-(i?step:0)))
+         const out=tangent.cross(normal).normalize()
+         if(out.dot(V().fromBufferAttribute(P,k+inside).sub(o))>0)out.negate()
+         // Larger islands of unglazed china hang on near the eye and smile.
+         const near=sm(12,33,o.z)*sm(42,18,o.y)*sm(-56,-36,o.y)*sm(.2,4.6,abs(o.x))
+         const broken=.072+.12*r()+r()**3*.53+(r()<.067?.4+1.61*r():0)
+         points.push({o,normal,out,amount:broken*near*(i===0||i===n?.03:1)})
+       }
+       return surface(n,4,(u,v,i,j)=>{
+         const {o,normal,out,amount}=points[i]
+         const lift=[0,.19,1,.62,-.16][j]*amount
+         const retreat=[.002,.075,.44+r()*.23,1.25+.48*r(),2.06][j]
+         return o.clone().addScaledVector(out,lift).addScaledVector(normal,-retreat).toArray()
+       },(x,y,z,k)=>{
+         const row=Math.floor(k/(n+1))
+         const worn=sm(.07,.59,points[k%(n+1)].amount)
+         return C([0x2c1817,0xceb69e,0xffeed5,0x795335,0x160d0b][row]).multiplyScalar((.39+.64*r())*(.21+.79*worn))
+       })
+     }
+     const w=width-1,h=rows-1
+     return [border(0,1,width,w),border(h*width,1,-width,w),border(0,width,1,h),border(w,width,-1,h)]
+   })
+   rim.castShadow=false
+   rims.push(rim)
+ }
+ return b=>{for(const rim of rims)rim.visible=b>.413}
+}
+
+// The original bellows follows both edges of the jaw every frame. Sculpt
+// its folds in material space once, then add those displacements to the
+// freshly posed membrane. No extra transparent layers or new draw calls.
+export function lining(head){
+ const cloth=head.getObjectByName('Inner cavity'),g=cloth.geometry
+ const {position:p,uv,color}=g.attributes,relief=new Float32Array(p.count)
+ const R=rand(28418)
+ for(let k=0;k<p.count;k++){
+   const h=2*uv.getY(k)-1,x=(uv.getX(k)-.5)*3.68+.091*h+.021
+   const a=Math.atan2(h,x)
+   const r=Math.hypot(x,h)+.037*sin(3*a)+.021*sin(11*a+.29)+.015*cos(19*a+x)
+   const pulse=cos(34.7*r+.51*sin(7*a+r)+.28*sin(23*a)+.14*R())
+   const ridge=(.5+.5*pulse)**2.5
+   const crease=(.5+.5*sin(29*a+3.7*r+.8*sin(9*a)))**3
+   const folds=sm(.24,.56,r)*sm(1.2,.91,r),worn=folds*ridge
+   const depth=1-sm(.29,.87,r)
+   const flank=sm(.91,1.41,r)*sm(1.98,1.07,r)*(.53+.43*cos(23*r+3.7*h+.36*sin(3*a)))
+   relief[k]=(3.22*worn+1.34*crease*folds-10*depth+2.3*flank)*sin(PI*uv.getY(k))
+   const hue=C(0x030205).lerp(C(0x502f29),folds*(.29+.68*crease))
+     .lerp(C(0x966953),worn*(.52+.31*crease)).lerp(C(0x593930),flank)
+   hue.multiplyScalar(.68+.47*R())
+   color.setXYZ(k,hue.r,hue.g,hue.b)
+ }
+ return b=>{
+   if(!cloth.visible)return
+   const amp=sm(.21,.97,b)
+   for(let k=0;k<p.count;k++)p.array[3*k+2]+=amp*relief[k]
+   p.needsUpdate=true
+   g.computeVertexNormals()
+ }
+}
+````
+
 ## src/seating.js
 
 ````js
@@ -7713,15 +8216,22 @@ function score(){
  event(126.01,'breath',.018,1.73,.713,[1.611,.214,-.31],1.043,.084)
  f(131.69,4.27,1.87,.38,underTree,1.31)
  // The held breath after Nine lasts until the gaze check lets the scene proceed.
+ // Quiet the crawl of the fingernails as soon as the palm closes.
+ event(156.962,'porcelain',8.1,1.31,.46,underTree,.74,.091)
  event(167.746,'hush',.43,1.25,.965,'ear',1,0)
  f(178.94,.164,.591,.64,[0,.202,-5.68],.67)
  f(182.5,20.94,1.187,.26,[0,.101,-5.63],.52)
  for(let j=0;j<18;j++)tap(190.383+j*.125,[j%2?.091:-.163,.01,-5.53-j*.133],.66-j*.021,.73+R()*.39)
  f(190.44,4.18,1.37,.44,[0,.035,-6],.71)
+ event(184.891,'porcelain',2.535,1.85,.74,[.126,.088,-5.43],.74,.066)
+ event(189.738,'porcelain',8.147,.43,.98,[-.041,.097,-5.355],.83,.054)
  f(195.45,24.094,.412,.26,[-3.1,2.76,2.11],.7)
  f(199.83,24.094,.412,.19,[0,.72,-6.16],.87)
  f(204.74,24.094,.412,.22,[0,3.6,2.88],.83)
  for(let i=0;i<19;i++)tap(206+i*.482,'blind',.198+R()*.29,.67+R()*.46)
+ event(211.724,'porcelain',.073,1.619,.68,[-1.159,.718,3.284],.84,.074)
+ event(215.409,'porcelain',5.643,1.942,.97,[.214,1.092,3.681],1.03,.034)
+ event(218.326,'porcelain',8.134,.423,.86,[.246,1.204,3.671],.82,.012)
  f(215.82,7.94,1.656,.69,[-.61,.521,2.082],1.56)
  // Offsets spread the onset among the figures. The last syllable comes from
  // one voice against a much quieter reflection, with no chorus modulation.
@@ -7742,6 +8252,9 @@ function score(){
  f(237.226,15.5,2.11,.22,[.022,4.749,1.716],.717)
  f(241.1,24.068,.46,.19,[.022,4.749,2.326],.61)
  f(242.461,24.106,.41,.44,[0,4.659,2.33])
+ event(239.24,'porcelain',5.771,1.63,1.45,[-.516,4.487,2.275],1.189,.26)
+ event(239.424,'porcelain',2.546,1.579,.74,[1.27,4.51,.745],1.25,.2)
+ event(243.158,'impact',.14,1.552,.513,null,.814,.163)
  event(243.176,'cracks',2.221,1.63,.94,null,.88,.089)
  event(243.212,'cracks',7.038,1.95,.76,null,.84,.13)
  f(271.72,15.39,2.34,.26,gift,.72)
@@ -7751,6 +8264,9 @@ function score(){
  event(294.992,'cracks',.175,.671,.78,null,.93,0)
  event(295.085,'cracks',2.239,.71,.81,null,.97,0)
  event(295.19,'cracks',5.08,.662,.63,null,1.12,0)
+ // Impact arrives after the last fraction of silence, just as the
+ // backward travel of the observer runs out. Cut its tail with the image.
+ event(295.511,'impact',.14,.39,.794,null,.764,0)
  event(295.478,'cracks',7.036,.42,.92,null,.9,0)
  return events.sort((a,b)=>a.t-b.t)
 }
@@ -7824,7 +8340,7 @@ export function sound(files){
     loops.hearth=play({id:'hearth',gain:0,start:t%30,pos:[-1.87,.39,-3.43]},true)
     loops.winter=play({id:'winter',gain:0,start:t%24,pos:[3.66,1.6,.45],wet:.19},true)
   }
-  const quiet=1-.93*fade(t,286,291.89,296,297)
+  const quiet=(1-.98*fade(t,286,291.89,296,297))*(1-.74*fade(t,156,158,167.92,170.55))*(1-.66*fade(t,207,217.72,219.39,219.73))
   set(loops.hearth,(t>=244.1||t<219.39?1.14:0)*quiet)
   set(loops.winter,(t<222.89||t>=225?.168:0)*quiet)
   if(t<74&&!loops.theme)loops.theme=play({id:'snowfall',gain:0,start:t,duration:73})
@@ -7840,6 +8356,153 @@ export function sound(files){
  if(id==='glass')play({id:'foley',start:.17,duration:.576,gain:.27,pos:[1.22,1.23,-.19],rate:1.33})
  if(id==='wrap')play({id:'foley',start:4.18,duration:.62,gain:.46,pos:gift})
  }}
+}
+````
+
+## src/stalk.js
+
+````js
+import * as T from 'three'
+import {clamp,fade,mix,smooth as S,v} from './atelier.js'
+
+// Millimetres, in the same units as the porcelain joints. The last bend
+// goes between the two front posts of the last chair on the left.
+const track=new T.CatmullRomCurve3([
+ [98,-5485],[134,-5649],[100,-5820],[-89,-6172],[-187,-6478],
+ [-217,-6784],[-319,-7017],[-510,-7164],[-660,-7196],[-810,-7176]
+].map(([x,z])=>v(x,0,z)))
+function path(beat){
+ const u=clamp(beat/18)
+ const p=track.getPointAt(u)
+ // Hips pull the head around each corner a fraction of a stride later.
+ const yaw=-.49+.95*S(.38,3.63,beat)-.39*S(4,8.8,beat)+1.5*S(9,17,beat)
+ return {p,yaw}
+}
+const up=v(0,1,0),pi=Math.PI
+
+// Each fingertip or toe stays planted at a fixed mark on the floor.
+// Centre the planted interval on the supporting shoulder/hip's journey.
+function mark(n,i,arm){
+ const frame=path(n+.45),start=n<0
+ let {yaw,p}=frame
+ const x=arm?(start?103-i*9:92-10*S(9,11,n)-12*S(15,17,n)):start?86:76
+ const z=arm?(start?98-i*26:95):(start?-61-i*19:-74)
+ p.add(v(i*x,arm?(start?15.8:21):46,z).applyAxisAngle(up,yaw))
+ yaw+=i*(arm?(start?(i>0?2.24:.58):.54):.38)
+ return {p,yaw}
+}
+function contact(s,i,arm){
+ const {beat,yaw,p}=s.stalk
+ // The trailing toe leaves a fraction after the opposite hand. Its
+ // counterpart is already down when the next hand releases.
+ const phase=beat-(arm?0:.064)
+ const parity=(i>0)===arm?0:1
+ const n=Math.floor((phase-parity)*.5)*2+parity
+ const u=n< -2||n>=17?0:clamp((phase-n-(arm?.91:1.04))/(arm?1.09:.96))
+ const air=Math.sin(u*pi),a=mark(n,i,arm),b=mark(n+2,i,arm)
+ const t=S(0,1,u)
+ const goal=a.p.lerp(b.p,t).sub(p).applyAxisAngle(up,-yaw)
+ goal.x+=i*air*(arm?24-23*S(15,17,beat):22)
+ goal.y+=air*(arm?42:31)
+ return {goal,air,angle:mix(a.yaw,b.yaw,t)-yaw,rest:n<0?1-t:0}
+}
+
+export function stalk(root,s,{time:t,camera}){
+ // The eighteen existing porcelain impacts are spaced exactly 125 ms.
+ const beat=clamp((t-190.383)*8,-1.2,18.07)
+ const move=clamp(beat,0,18)
+ const active=fade(beat,-.93,.05,17.2,18)
+ const press=fade(beat,-1.2,-.25,.04,.55)
+ const step=move-Math.floor(move)
+ const travel=move+.046*Math.sin(2*pi*step)
+ const {p,yaw}=path(travel)
+ const drive=active*Math.sin(pi*step)**2
+ const load=active*Math.sin(pi*beat)
+ p.y=102+7*drive-5*active-9*press
+ p.add(v(4*load,0,0).applyAxisAngle(up,yaw))
+ root.position.copy(p).multiplyScalar(.001)
+ root.rotation.set(0,yaw,0,'YXZ')
+ // The body holds through the entire first look. The stop on the neck
+ // releases in two catches while the eyes stay trained on the spectator.
+ const catch1=S(189.365,189.452,t),catch2=S(189.514,189.58,t)
+ const recoil=fade(t,189.40,189.456,189.46,189.565)
+ const tilt=.29-.48*catch1-.151*catch2-.086*recoil
+ const turn=S(190.36,190.66,t)
+ const eye=camera.position.clone().multiplyScalar(1000).sub(p).applyAxisAngle(up,-yaw)
+ const headY=91+7*drive-5*active-4*press
+ const bend=Math.asin((p.y-headY)/188)
+ const face=Math.atan2(eye.x,eye.z-188)
+ const pitch=-Math.atan2(eye.y-headY+p.y,Math.hypot(eye.x,eye.z-188))
+ Object.assign(s,{
+  crawl:1,walk:active,stride:pi*beat,hair:.15*recoil-.10*load,
+  roll:mix(tilt,-.11+.147*load,turn),
+  headPitch:mix(-.03+.109*catch1-.08*press,clamp(pitch,-.32,.24)+.065*drive,turn),
+  headYaw:mix(.168-.377*catch1-yaw,face+.087*load,turn),
+  jaw:.78*S(189.57,190.135,t)-.75*S(190.29,190.39,t),
+  stalk:{p,yaw,beat,eye,bend,headY}
+ })
+}
+
+export function brace(s,head,arm,leg,solve,orient){
+ const {eye}=s.stalk
+ const spine=head.neck.parent,inv=spine.quaternion.clone().invert()
+ for(const {shoulder,elbow,wrist,i} of arm){
+  const {goal,air,angle,rest}=contact(s,i,true)
+  const pole=v(i*(1-.54*S(15,17.2,s.stalk.beat)),1.11+air,-.73+rest*(i>0?1.04:0)).applyQuaternion(inv)
+  const normal=up.clone().applyQuaternion(inv)
+  const fore=solve(shoulder,elbow,wrist,goal.applyQuaternion(inv),pole,normal)
+  const dir=v(Math.sin(angle),-.54+.2*rest+.73*air,Math.cos(angle)).applyQuaternion(inv)
+  wrist.quaternion.copy(fore).invert().multiply(orient(dir,normal))
+ }
+ for(const {hip,knee,ankle,i} of leg){
+  const {goal,air,angle}=contact(s,i,false)
+  const shin=solve(hip,knee,ankle,goal,v(i,1.3+air,-.41))
+  ankle.quaternion.copy(shin).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(1.49+.47*air,angle,0,'YXZ')))
+ }
+ // Undo both rotations (including the inversion) before converging
+ // the glass globes individually, from their actual pivots.
+ const target=eye.clone().applyQuaternion(inv).sub(head.neck.position).sub(head.head.position)
+ target.applyQuaternion(head.head.quaternion.clone().invert())
+ for(const {eye,ball} of head.eyes){
+  const d=target.clone().sub(eye.position)
+  const yaw=Math.atan2(d.x,d.z),pitch=-Math.atan2(d.y,Math.hypot(d.x,d.z))
+  ball.rotation.set(clamp(pitch,-.34,.34),clamp(yaw,-.51,.51),0,'YXZ')
+ }
+ const loose=head.head.getObjectByName('Gravity curls')
+ if(loose)dragTips(loose,spine.quaternion.clone().multiply(head.head.quaternion),s.stalk.headY,s.walk)
+}
+
+// Only the loose strands dangling from the inverted crown touch the boards.
+// Keep their roots pinned. Each bank bends separately as the head rolls.
+const strands=new WeakMap()
+function dragTips(mesh,q,height,walk){
+ if(!strands.has(mesh)){
+  const source=mesh.geometry
+  mesh.geometry=source.clone()
+  // The early depth copy in visibility.js must follow the deformed tips.
+  for(const m of mesh.children)if(m.geometry===source)m.geometry=mesh.geometry
+  const p=mesh.geometry.attributes.position
+  p.setUsage(T.DynamicDrawUsage)
+  const weight=Float32Array.from({length:p.count},(_,j)=>S(49,84,p.getY(j)))
+  strands.set(mesh,{rest:p.array.slice(),weight})
+ }
+ const {rest,weight}=strands.get(mesh),p=mesh.geometry.attributes.position
+ const inv=q.multiply(mesh.parent.quaternion).invert()
+ const vertical=up.clone().applyQuaternion(inv),trail=v(0,0,16*walk).applyQuaternion(inv)
+ const lift=[-16,-16],sy=mesh.parent.scale.y
+ for(let k=0,j=0;k<rest.length;k+=3,j++){
+  const w=weight[j]
+  if(w===0)continue
+  const side=rest[k]>0?1:0
+  const h=height+rest[k]*vertical.x+rest[k+1]*sy*vertical.y+rest[k+2]*vertical.z
+  lift[side]=Math.max(lift[side],(.32-h)/w)
+ }
+ for(let k=0,j=0;k<rest.length;k+=3,j++){
+  const w=weight[j],d=lift[rest[k]>0?1:0]
+  p.setXYZ(j,rest[k]+w*(d*vertical.x+trail.x),
+   rest[k+1]+w*(d*vertical.y+trail.y)/sy,rest[k+2]+w*(d*vertical.z+trail.z))
+ }
+ p.needsUpdate=true
 }
 ````
 
