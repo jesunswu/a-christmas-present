@@ -9,13 +9,21 @@
 
 **[打开贺卡 · Open the card](https://jesunswu.github.io/a-christmas-present/)**　·　[离线观看 · Offline copy](https://github.com/jesunswu/a-christmas-present/releases/latest)　·　[浏览源码 · Read the code](Source.md)　·　[下载工程 · Download source](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
-## v5.8.0 · 拆开圣诞礼物 · Unwrapping
+## v5.8.1 · 第一人称视角 · First-person view
 
-[拿起贺卡 · The card](https://jesunswu.github.io/a-christmas-present/?v=5.8.0#unwrap)　·　[开盒 · The lid](https://jesunswu.github.io/a-christmas-present/?v=5.8.0#open)　·　[捡起纸片 · Paper](https://jesunswu.github.io/a-christmas-present/?v=5.8.0#paper)　·　[12 组画面对照 · Compare](https://jesunswu.github.io/a-christmas-present/Opening.html?v=5.8.0)
+起身、走动、蹲下和俯身时，第一人称画面中只保留自己的手和手臂。坐回沙发时能看见双腿，埃莉诺坐上来时，裤料会随她的重量下陷。
 
-贺卡从指尖滑到一旁。膝盖停在地毯上，盖子沿黄铜铰链转动，薄布从两侧展开，搭在盒沿。最后一次搬起礼物时，双手会在放下盒子前绕过八音盒。
+Only your hands and arms are visible when you stand, walk or crouch. When you sit on the sofa, you can see your lap and the fabric give under Eleanor’s weight.
 
-The card slips from your fingers onto the rug. Your knees stay planted as the lid turns on its brass hinges and the lining folds over each side. On your return, the parcel clears the music box before you set it down.
+[回头看茶桌 · Look back at the table](https://jesunswu.github.io/a-christmas-present/?v=5.8.1#glance)
+
+## 拆开圣诞礼物 · Unwrapping
+
+[拿起贺卡 · The card](https://jesunswu.github.io/a-christmas-present/?v=5.8.1#unwrap)　·　[开盒 · The lid](https://jesunswu.github.io/a-christmas-present/?v=5.8.1#open)　·　[捡起纸片 · Paper](https://jesunswu.github.io/a-christmas-present/?v=5.8.1#paper)　·　[12 组画面对照 · Compare](https://jesunswu.github.io/a-christmas-present/Opening.html?v=5.8.0)
+
+贺卡从指尖滑到一旁。盖子沿黄铜铰链转动，薄布从两侧展开，搭在盒沿。最后一次搬起礼物时，双手会在放下盒子前绕过八音盒。
+
+The card slips from your fingers onto the rug. The lid turns on its brass hinges and the lining folds over each side. On your return, the parcel clears the music box before you set it down.
 
 ## 礼盒里的埃莉诺 · Eleanor
 
@@ -23,7 +31,7 @@ The card slips from your fingers onto the rug. Your knees stay planted as the li
 
 掀开盒盖，金色卷发陷在缎子里。她抱着一只耳朵打了补丁的小熊。你刚把她抱起来，她就歪了歪头。
 
-[抱起埃莉诺 · First lift](https://jesunswu.github.io/a-christmas-present/?v=5.8.0#lift)　·　[12 组新旧画面与局部特写 · Compare 12 shots](https://jesunswu.github.io/a-christmas-present/Hands.html?v=5.7.0)
+[抱起埃莉诺 · First lift](https://jesunswu.github.io/a-christmas-present/?v=5.8.1#lift)　·　[12 组新旧画面与局部特写 · Compare 12 shots](https://jesunswu.github.io/a-christmas-present/Hands.html?v=5.7.0)
 
 5.7 为埃莉诺重做了脸型、五官、发式和小手。盒子里的她有一层温润的白釉，等她开始数数，瓷面才逐渐变旧。手指握住袖口的角度、手腕与指甲也做了调整。
 
@@ -67,6 +75,6 @@ npm run build
 npm test
 ```
 
-`dist/index.html`　·　v5.8.0　·　[Three.js · MIT](THREE-LICENSE.txt)
+`dist/index.html`　·　v5.8.1　·　[Three.js · MIT](THREE-LICENSE.txt)
 
 素材来源与授权说明见工程内的 `CREDITS.md`。The source archive includes asset credits and license notes in `CREDITS.md`.

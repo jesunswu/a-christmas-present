@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.8.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.8.1　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -92,7 +92,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.8.0">
+<meta name="version" content="5.8.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -368,7 +368,7 @@ function start(){
  if(!ready){$('action').textContent='正在点亮树灯';return}
  if(mode!=='cover')return
  mode='opening';$('front').classList.add('unseal');ui()
- const cue=({'#unwrap':52.16,'#open':62.8,'#rules':88.21,'#paper':117.64,'#note':275.78,'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#under':177.6,'#found':194.9,'#ceiling':224.32,'#finale':285.04})[location.hash]??0
+ const cue=({'#unwrap':52.16,'#open':62.8,'#rules':88.21,'#glance':106.45,'#paper':117.64,'#note':275.78,'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#under':177.6,'#found':194.9,'#ceiling':224.32,'#finale':285.04})[location.hash]??0
  setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom(cue)},860)
 }
 function pause(){
@@ -11127,7 +11127,6 @@ export function inlay(room,tea){
 ````js
 import * as T from 'three'
 import {v,group,mat,tube,ellipse,cloth,paint,grain,bake,rng,TAU,smooth as S,fade} from './atelier.js'
-import {stride} from './stride.js'
 import {makeHands} from './handActing.js'
 import {fingerShadows} from './dollMaterials.js'
 function wool(dark){
@@ -11187,7 +11186,7 @@ function lap(scene){
    const push=load*S(295.296,295.419,t)
    for(const target of knees){target[0]=load-push;target[1]=push}
  }
- return {root,update,denim}
+ return {root,update}
 }
 function lockOfHair(scene){
  const lock=group(scene),rnd=rng(1739)
@@ -11220,12 +11219,14 @@ function lockOfHair(scene){
 }
 export function viewpoint(scene,actors,tea,present,winter){
  const knees=lap(scene),arms=makeHands(scene,actors,present),hands=arms.hands
- const curl=lockOfHair(scene),walk=stride(scene,knees.denim)
+ const curl=lockOfHair(scene)
  function update(F){
  const {time:t,camera:c}=F
  const sitting=t<49.44||t>=215.54&&t<270.29||t>=275.59
- walk(F)
- knees.root.visible=sitting;knees.update(t)
+ // The seated lap supports Eleanor. Keep the walking rig, including its
+ // contact shadows, out of the first-person scene in every other pose.
+ knees.root.visible=sitting
+ if(sitting)knees.update(t)
  curl.visible=t>167.92&&t<169
  if(curl.visible){
   let s=(t-167.92)/1.08
