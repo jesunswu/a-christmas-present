@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.0.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.1.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -39,7 +39,9 @@
 - [`src/roomJoinery.js`](#srcroomjoineryjs)
 - [`src/roomMantel.js`](#srcroommanteljs)
 - [`src/roomPalette.js`](#srcroompalettejs)
+- [`src/seating.js`](#srcseatingjs)
 - [`src/silkPhysics.js`](#srcsilkphysicsjs)
+- [`src/skinSurface.js`](#srcskinsurfacejs)
 - [`src/solstice.js`](#srcsolsticejs)
 - [`src/sound.js`](#srcsoundjs)
 - [`src/steam.glsl`](#srcsteamglsl)
@@ -65,7 +67,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.0.0">
+<meta name="version" content="5.1.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -244,6 +246,7 @@ import {sound,captions} from './sound.js'
 import {sight} from './gaze.js'
 import {clips} from 'sound-bank'
 import {attackTime} from './attack.js'
+import {depth as windingDepth} from './winding.js'
 const $=id=>document.getElementById(id),canvas=$('screen')
 const studio=location.hash.startsWith('#studio'),testAuto=studio&&location.hash.includes('auto')
 let t=0,world,audio,sensor,F,params,last=0,mode='cover',devSpeed=1,wait=false,muted=false,ready=false,requested=false
@@ -339,7 +342,8 @@ function start(){
  if(!ready){$('action').textContent='正在点亮树灯';return}
  if(mode!=='cover')return
  mode='opening';$('front').classList.add('unseal');ui()
- setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom()},860)
+ const cue=location.hash==='#winding'?76.9:location.hash==='#chair'?93.35:0
+ setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom(cue)},860)
 }
 function pause(){
  if(mode!=='play')return
@@ -460,7 +464,7 @@ function hit(x,y){
  return p.z<1&&p.z>0&&Math.hypot(x-(p.x+1)*innerWidth*.5,y-(1-p.y)*innerHeight*.5)<Math.max(40,r*Math.min(innerWidth,innerHeight))}
  if((t>3&&t<43.35||t>177.2&&t<179.49)&&target(world.room.anchors.photo,t<44?.101:.186))return 'photo'
  if(t>59.76&&t<62.86&&(target(world.present.pt,.278)||target(world.present.ptL,.278)))return 'ribbon'
- if(t>=78.82&&t<81.584&&target(world.actors.hero.anchors.key,.203))return 'key'
+ if(t>=78.82&&t<81.584&&target(world.actors.hero.anchors.key.localToWorld(v(0,0,-windingDepth*.001)),.203))return 'key'
  if(t>=128&&t<134.53&&target(world.winter.anchors.branch,.42))return 'branch'
  if(t>224.05&&t<225.08)return 'flash'
  if(t<48||t>245&&t<268.9){
@@ -820,10 +824,10 @@ console.log((Buffer.byteLength(page)/1048576).toFixed(2)+' MiB · '+Object.keys(
 import * as T from 'three'
 import {winding} from './winding.js'
 import {createDoll} from './doll.js'
+import {setDown,restOnCushion,fitHem} from './seating.js'
 import {v,TAU,smooth as S,clamp,mix,fade,shade,rng} from './atelier.js'
 const PI=Math.PI,sz=[.19,.095,0],ease=S
 function lip(t,a,b){return fade(t,a,a+.1,b-.06,b)*(.13+.38*Math.abs(Math.sin(t*12.5)+.35*Math.cos(19*t)))}
-const P=[.20,.185,-.36],tree=[1.57,.049,-.22]
 const parkour=[[.2,.185,-.36],[.064,.211,-.315],[-.055,.202,-.215],[.072,.202,-.105],[.36,.202,-.052],[.72,.202,-.061],[1.06,.202,-.094],[1.36,.202,-.17],[1.57,.049,-.22]]
 const sneak=new T.CatmullRomCurve3(parkour.map(k=>v(...k)))
 const moveUnder=new T.CatmullRomCurve3([[.012,.093,-5.512],[.06,.096,-5.91],[-.21,.096,-6.42],[-.23,.094,-7.04],[.02,.094,-7.72],[.78,.093,-7.93]].map(k=>v(...k)))
@@ -934,16 +938,10 @@ export function cast(scene,room){
   s.gazeX=mix(-.201,.036,align)+.15*fade(t,78,79,83.29,83.44)-.02*catchLight
   s.gazeY=mix(.132,-.076,align)-.038*catchLight
   s.roll+=.033*fade(t,84.73,85.01,88.72,89.71)
-  if(t>=91.6){
-    const f=S(91.6,93.86,t),a=S(93.85,97.61,t)
-    const pos=v(.682,1.052,.408)
-    root.position.lerp(pos,f);root.position.lerp(v(...P),a)
-    s.sit=S(95.7,97.56,t);root.rotation.y=-1.26*a
-  }
+  if(t>=91.6)setDown(root,room.anchors.seat,s,t)
  }else if(t<125.5){
-  const seat=room.anchors.seat
-  root.position.copy(seat.localToWorld(v(0,.03+.004*foot,.018+.026*foot)));seat.getWorldQuaternion(root.quaternion)
-  Object.assign(s,{sit:1,hug:1,bear:!loose,headYaw:.268*head,step:foot,headPitch:-.079*head,roll:-.047*head,gazeX:.245*head,gazeY:-.129*head})
+  restOnCushion(root,room.anchors.seat,foot)
+  Object.assign(s,{sit:1,hug:1,bear:!loose,headYaw:.268*head,step:foot,headPitch:-.079*head,roll:-.047*head,gazeX:.245*head,gazeY:-.129*head,key:winding(t).angle})
   if(leave>0){
     let u=S(0,.14,leave),b=S(.79,1,leave)
     const seated=root.position.clone(); root.position.copy(sneak.getPointAt(leave)).lerp(seated,1-S(0,.073,leave));root.rotation.set(0,mix(-1.26,1.6,S(0,.21,leave))-1.69*b,0)
@@ -1012,7 +1010,9 @@ export function cast(scene,room){
   root.position.x+=.012*rise-.004*thrust
  }
  if(showing){
-  hero.pose(s);root.updateMatrixWorld(true)
+  hero.pose(s)
+  if(t>=91.6&&t<125.5&&s.sit)fitHem(hero.joints.skirt,s.sit)
+  root.updateMatrixWorld(true)
   if(shadow.visible)shadow.position.set(root.position.x,t>=178?.002:.0195,root.position.z)
  }
  ensemble(F);F.pose=s
@@ -1521,7 +1521,10 @@ export function hairRig(head,A,low){
    for(const {i,anchor} of curls){
      const turn=.24*s.hair,air=.15*s.walk*sin(s.stride);
      anchor.position.set(i*46*cos(turn)+7*sin(turn),16,7*cos(turn)-i*46*sin(turn));
-     anchor.rotation.set(-.17*s.hair*(.86+i*.14)-air,turn,i*.017+.189*s.hair,'YXZ');
+     // As the head tilts forward, the hanging locks lag before they
+     // settle against the collar, leaving clearance for the turning hand.
+     const settle=s.winding ? sm(78.45,79.4,s.time)*(1-sm(81.79,82.6,s.time)) : 0;
+     anchor.rotation.set(-.17*s.hair*(.86+i*.14)-air-.071*settle,turn,i*.017+.189*s.hair,'YXZ');
    }
  }}
 }
@@ -1879,7 +1882,37 @@ import surface from './dollSurface.glsl';
 import {stressLines} from './fracture.js';
 let fractureMap;
 const uniforms={practicals:{value:new T.Vector4(1,1,1,0)},failure:{value:0}};
+// Track both pinches in metres. Screen-space AO cannot see the supporting
+// hand on the far side of a sleeve, or the gap inside each brass petal.
+const pads={value:Array.from({length:4},()=>new T.Vector4())};
+const p=new T.Vector3();
+export function fingerShadows(hands,t){
+ for(let j=0;j<2;j++){
+   const hand=hands[j];
+   if(t<70.48||t>98.76||!hand.root.visible){
+     pads.value[j*2].w=pads.value[j*2+1].w=0;
+     continue;
+   }
+   hand.model.updateWorldMatrix(true,false);
+   for(let i=0;i<2;i++){
+     p.copy(i?hand.thumb:hand.index).applyMatrix4(hand.model.matrixWorld);
+     pads.value[j*2+i].set(p.x,p.y,p.z,i?.0082:.0068);
+   }
+ }
+}
+const occlusion=`
+ if(heldPads[0].w>0.){
+   float sh=0.;
+   for(int i=0;i<4;i++){
+     vec3 d=(heldPads[i].xyz-eyeWorld)*1000.;
+     float r=heldPads[i].w*1000.;
+     float distance2=max(0.,dot(d,d)-r*r);
+     sh=max(sh,.43*exp2(-distance2*.019)+.14*exp2(-distance2*.0024));
+   }
+   outgoingLight *= 1.-vec3(.89,.98,1.)*sh;
+ }`;
 const glaze = {
+  brass:['','',''],
   mohair:['',
     String.raw`vec2 fibreUV=finePos.xy+finePos.z*vec2(.63,-.88);
       float nap=enamelNoise(fibreUV*vec2(4.1,2.5));
@@ -2038,9 +2071,11 @@ function satin(type,opts){
   material.name='Eleanor / '+type;
   if(!glaze[type])return material;
   const [rough,color,finish]=glaze[type];
+  const touched=['brass','velvet','silk','lace','mohair'].includes(type);
   material.customProgramCacheKey=()=>type;
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
+    if(touched)shader.uniforms.heldPads=pads;
     if(type==='plates'){
       fractureMap??=stressLines()
       shader.uniforms.stresses={value:fractureMap}
@@ -2051,7 +2086,12 @@ function satin(type,opts){
     shader.fragmentShader=(type==='plates'?'uniform sampler2D stresses;\n':'')+surface+'\n'+shader.fragmentShader
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+color)
-      .replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>',finish+(touched?occlusion:'')+'\n#include <opaque_fragment>');
+    if(touched){
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n eyeWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+      shader.fragmentShader='uniform vec4 heldPads[4];\n'+shader.fragmentShader;
+    }
   };
   return material
 }
@@ -2823,6 +2863,7 @@ export const locked={fingers:[[-.055,.65,1.05,.55],[.13,.57,.9,.43],[.14,.73,1.0
 import * as T from 'three'
 import {v,clamp,mix,smooth as S,fade} from './atelier.js'
 import {windHand,tintPads} from './winding.js'
+import {seatHands} from './seating.js'
 import {handForm,complexion} from './handForm.js'
 import {sleeve,knitting} from './handSleeve.js'
 const {sin,cos,PI,min,max,sqrt,acos}=Math
@@ -2838,13 +2879,13 @@ const lap=kind([[-.121,.047,.135,.116],[-.016,.015,.142,.101],[.077,.074,.147,.1
 const open=kind([[-.148,.37,.68,.44],[-.013,.49,.81,.46],[.063,.62,.89,.5],[.142,.74,.96,.56]],
  [-49,-27,-50,-60,-43,-69,-62,-54,-90,-.91,-.1,.26],.17)
 const pinch=kind([[-.055,.65,1.05,.55],[-.004,.68,1.036,.51],[.052,.806,1.25,.57],[.126,.95,1.31,.69]],
- [-42,-30,-53,-49,-49,-76,-37,-63,-96.5,-.94,-.51,.18],.52)
+ [-42,-30,-53,-50.455,-49.237,-74.649,-39.91,-63.474,-93.797,-.94,-.51,.18],.52)
 const page=kind([pinch.fingers[0],[.006,.32,.51,.28],[.034,.39,.6,.3],[.057,.47,.69,.37]],
  [-43,-33,-54,-49,-56,-82,-38.36,-80.29,-104.96,-.88,-.33,.34],.49)
-const hold=kind([[-.064,.47,.74,.51],[-.006,.52,.8,.42],[.042,.484,.76,.43],[.136,.38,.72,.53]],
- [-45,-20,-42,-52,-44,-51,-54,-65,-48,-.54,.09,.91],.066)
-const support=kind([[-.058,.289,.64,.33],[-.004,.384,.66,.385],[.048,.311,.674,.39],[.115,.256,.61,.362]],
- [-45,-19,-36,-53,-39,-42,-53,-62,-37,-.54,.09,.91],.04)
+const hold=kind([[-.064,.337,.667,.436],[-.006,.371,.71,.382],[.042,.306,.623,.385],[.136,.256,.557,.424]],
+ [-45,-20,-39,-49,-42,-42,-48,-65,-34,-.54,.09,.91],.066)
+const support=kind([[-.053,.068,.168,.127],[-.004,.188,.477,.298],[.048,.23,.526,.284],[.115,.136,.481,.289]],
+ [-44,-20,-43,-48,-43,-54,-44,-67.15,-59,-.54,.09,.91],.04)
 const box=kind([[-.062,.096,.071,.071],[-.008,.119,.068,.041],[.056,.091,.075,.052],[.097,.084,.116,.071]],
  [-46,-24,-38,-47,-49,-45,-41,-71,-45,-.72,.11,.83])
 const lift=kind([[-.083,.41,1.04,.58],[-.007,.48,1.07,.59],[.046,.5,1.12,.66],[.136,.59,1.2,.68]],
@@ -2955,29 +2996,40 @@ function ribbon(k,t,present){
  return cross(grip,away,S(65.645,66.06,t),.021)
 }
 function doll(k,t,h,F){
- const tilt=h.root.rotation.x,arrival=S(93.84,97.61,t),lean=-1.26*arrival
- const upright=rotate(tilt,lean),u=fade(t,70.48,72.04,97.22,98.76)
+ const upright=t>=91.6?h.root.quaternion:rotate(h.root.rotation.x)
+ const u=S(70.48,72.04,t)
  const turn=fade(t,77.52,79.49,81.88,83.65),pivot=sin(PI*turn)
- const load=S(72.02,73.4,t),reach=fade(t,70.6,72.12,97.3,98.72)
- const yaw=k*(.097+.039*load)
- const q=upright.clone().multiply(rotate(.057,yaw,-k*1.52))
- const offset=v(k*(.096-.002*turn+.021*pivot),.023+.008*load-.026*turn,.087-.004*load-.018*turn)
- // A change of supporting hand as the doll is turned around.
+ const reach=S(70.6,72.12,t)
+ const q=upright.clone().multiply(rotate(.057,k*(.136-.043*turn),-k*1.52))
+ const offset=v(k*(.110-.004*turn+.004*pivot),.036-.032*turn,.087-.004*turn)
  offset.z+=.029*pivot*k
- offset.x+=.004*pivot*k
- // Slide the supporting hand down to the waist before the spindle swings across it.
- if(k<0)offset.y-=.006*turn+.047*fade(turn,.018,.153,.66,.95)
- const g=blend(soft,blend(hold,support,turn),reach)
+ if(k<0){
+   offset.y-=.047*fade(turn,.018,.153,.66,.95)
+   offset.x-=.027*fade(turn,.004,.044,.088,.151)
+   offset.x-=.0068*fade(turn,.32,.44,.485,.525)+.0093*fade(turn,.535,.606,.646,.707)
+   offset.x-=.0027*fade(turn,.68,.721,.766,.8)+.010*fade(turn,.755,.852,.872,.937)
+ }else offset.x+=.042*pivot+.014*fade(turn,.307,.428,.451,.5)+.039*fade(turn,.618,.713,.774,.859)
+ const g=blend(soft,blend(blend(hold,support,turn),soft,.79*pivot),reach)
+ // Draw the left thumb around the waistband as the key swings overhead.
+ if(k<0&&turn>0&&turn<1){
+   const cup=fade(turn,.15,.4,.65,.91)
+   // Yield at the raised pleats and let the distal phalanx roll back in.
+   const flex=1.35*fade(turn,.283,.326,.362,.395)
+        +6.55*fade(turn,.492,.537,.553,.602)+3.35*fade(turn,.65,.697,.712,.748)
+   const wrap=[-40,-20,-40,-47,-39+.37*flex,-49,-39,-57.25+flex,-53,-.56,.1,.87]
+   g.thumb=g.thumb.map((x,i)=>mix(x,wrap[i],cup))
+ }
  let state=aimed(h.root.position.clone().add(offset.applyQuaternion(upright)),q,g)
  const retreat=1-u
- state.p.add(v(k*.213*retreat,retreat*mix(.088,-.175,load),retreat*.238))
+ state.p.add(v(k*(.213*retreat+.018*fade(t,71.43,71.635,71.763,71.984)),retreat*.088,retreat*.238))
+ if(t>=91.6)return seatHands(k,t,h,F,state,cross)
  if(k<0)return state
  const take=fade(t,78.74,79.214,81.881,82.71)
  if(!take)return state
  const clamped=windHand(h.anchors.key,F.pose.winding)
  const arm=cross(state,clamped,take,-.013)
  arm.p.z+=.082*sin(PI*take)
- arm.p.x+=.046*sin(PI*take)
+ arm.p.x+=.098*sin(PI*take)
  return arm
 }
 function carry(k,t,present){
@@ -3111,7 +3163,8 @@ export function makeHands(scene,actors,present){
 
 ````js
 import * as T from 'three'
-import {v,group,mesh,paint,mix,smooth as S,TAU} from './atelier.js'
+import {v,group,mesh,mix,smooth as S,TAU} from './atelier.js'
+import {skinMaterial} from './skinSurface.js'
 const {sin,cos,exp,pow,sqrt,abs,max,min,PI}=Math
 const bell=x=>exp(-x*x), sq=x=>x*x
 
@@ -3191,161 +3244,10 @@ function surface(points,faces,tipOwner){
  return {G,set,tips}
 }
 
-// Atlas coordinates follow the metacarpals and individual finger rays.
-// The pigment and relief maps share crease paths, but not their strength.
-function atlas(relief=false){
- return paint(1152,1920,(g,w,h,R)=>{
-   g.fillStyle=relief?'#919191':'#e8af9f';g.fillRect(0,0,w,h)
-   g.save();g.scale(8,-8);g.translate(85,-184)
-   g.lineCap='round';g.lineJoin='round'
-   function blush(x,y,a,b,c){
-     g.save();g.translate(x,y);g.scale(a,b)
-     let f=g.createRadialGradient(0,0,.03,0,0,1)
-     f.addColorStop(0,c);f.addColorStop(1,c.slice(0,7)+'00')
-     g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore()
-   }
-   if(!relief){
-     for(let j=0;j<650;j++)blush(R()*144-85,R()*240-56,R()*9+2,R()*10+3,R()<.49?'#a2463e10':'#fff3d612')
-     for(let j=0;j<1700;j++)blush(R()*144-85,R()*240-56,R()*2+1,R()*2.4+.9,R()<.59?'#a33c3311':'#f9ebd815')
-   }
-   function path(pts,ink,m){
-     g.strokeStyle=ink;g.lineWidth=m;g.beginPath();g.moveTo(...pts[0])
-     for(let j=1;j<pts.length-1;j++)g.quadraticCurveTo(...pts[j],(pts[j][0]+pts[j+1][0])*.5,(pts[j][1]+pts[j+1][1])*.5)
-     g.lineTo(...pts[pts.length-1]);g.stroke()
-   }
-   function ridge(pts,m=1){
-     path(pts,relief?'#18060685':'#863a3435',m*.225)
-     path(pts.map(([x,y])=>[x,y+.29*m]),relief?'#f6eeee84':'#ffe7d349',m*.182)
-     path(pts,relief?'#2814182b':'#79262414',m*.63)
-   }
-   const veins=[
-    [[-18,-33],[-15,-5],[-17,9],[-15,28],[-21,36],[-17,46],[-19,59],[-17,69]],
-    [[-16,32],[-12,39],[-2,43],[2,57],[0,68]],
-    [[11,-40],[9,-12],[14,4],[12,25],[16,35],[16,44],[20,55],[18,64]],
-    [[12,23],[7,28],[5,40],[-1,44]],
-    [[-16,9],[-21,16],[-24,26],[-33,34]],
-    [[-22,5],[-24,16],[-29,22],[-31,31],[-36,35],[-39,41]]
-   ]
-   for(let list of veins){
-     path(list,relief?'#eceaea11':'#506f7506',4.6);path(list,relief?'#fff7e71b':'#46767408',2.14)
-   }
-   for(let i=0;i<5;i++){
-     let [x,,s,a,b,c,r,n]=rays[i]
-     for(let [j,l] of [[s,.89],[s+a,1],[s+a+b,.78]]){
-       if(i===4&&j===s)continue
-       const thumbRoot=i===4&&j===s+a
-       if(thumbRoot)g.globalAlpha=.65
-       if(!relief)blush(x,j,r*1.15,9*l,'#bb4b4b39')
-       for(let k=-2;k<3;k++){
-         let y=j+(k*1.32+.31*R())*l,t=(k===0?.9:.48+.38*R())*r*l
-         if(thumbRoot)t*=.76
-         const pts=Array.from({length:11},(_,i)=>[x+t*(i/5-1),y+sin(i*.64+.8*k)*.37+R()*.38+.57*sq(i/5-1)+(thumbRoot?.17*(i-5):0)])
-         ridge(pts,(k===0?1.04:.39+.52*R())*l)
-       }
-       for(let k=0;k<19;k++){
-         let m=x+(R()-.5)*1.45*r*l,y=j+(R()-.5)*5
-         path([[m,y],[m+1.5,y+1.1*R()-.52]],relief?'#38090950':'#70221a32',.11)
-       }
-       g.globalAlpha=1
-     }
-     const end=s+a+b+c
-     if(!relief)blush(x,end-6,r*1.18,12,'#ce655d62')
-     const border=Array.from({length:23},(_,k)=>[x+n*1.07*sin((k-11)*.144),end-7.6-6.98*cos((k-11)*.144)])
-     path(border,relief?'#16090663':'#93392c4a',.39);path(border,relief?'#09080728':'#a1503822',.9)
-   }
-   for(let j=0;j<2200;j++){
-     let x=R()*144-85,y=R()*240-56
-     path([[x,y],[x+.53+R()*.94,y+(.5-R())*2]],relief?'#1f101020':'#64291510',.104)
-   }
-   for(let j=0;j<15;j++){
-     let x=-38+R()*76,y=R()*173-40
-     if(!relief)blush(x,y,.45+R()*.36,.42+R()*.33,'#813d3133')
-   }
-   g.restore()
-   const img=g.getImageData(0,0,w,h),data=img.data
-   for(let i=0;i<data.length;i+=4){
-     const f=(R()+R()-1)*(relief?28:10)-(R()<.026?(relief?42:13):0)
-     data[i]+=f;data[i+1]+=f;data[i+2]+=f
-   }
-   g.putImageData(img,0,0)
- })
-}
-function palmLines(){
- return paint(720,1200,(g,W,H,R)=>{
-   g.fillStyle='#ecb1a4';g.fillRect(0,0,W,H)
-   g.scale(5,-5);g.translate(85,-184);g.lineCap='round'
-   function line(points,weight=1){
-     g.globalAlpha=.22+.78*Math.min(1,weight*1.22)
-     for(let [offset,ink,width] of [[0,'#8b352c11',1.3],[0,'#91473831',.27],[.39,'#fff0d634',.27]]){
-       g.beginPath();g.moveTo(points[0][0],points[0][1]+offset)
-       for(let i=1;i<points.length-1;i++){
-         const [a,b]=points[i],[c,d]=points[i+1]
-         g.quadraticCurveTo(a,b+offset,(a+c)/2,(b+d)/2+offset)
-       }
-       const end=points.at(-1)
-       g.lineTo(end[0],end[1]+offset);g.lineWidth=width*weight;g.strokeStyle=ink;g.stroke()
-     }
-     g.globalAlpha=1
-   }
-   for(let j=0;j<650;j++){
-     let r=R()*9+2,x=R()*144-85,y=R()*240-56
-     const f=g.createRadialGradient(x,y,0,x,y,r)
-     f.addColorStop(0,R()<.54?'#c5484211':'#fff8e612');f.addColorStop(1,'#ffd3bf00')
-     g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)
-   }
-   for(let y of [-2,1.8,5])line([[-24,y+1.7],[-16,y+.4],[-8,y-1],[13,y+1],[25,y]],.59)
-   line([[-20,5],[-11,12],[-6,20],[-3,31],[-4,41],[-7,49],[-14,55],[-26,59],[-33,61]],.84)
-   line([[-28,58],[-18,56.9],[-7,54],[-1,53],[14,50],[28,46],[35,42]],.72)
-   line([[-13,75],[-9,72],[-6,69],[9,63],[26,62],[35,59]],.79)
-   line([[-1,13],[1,26],[1,37],[5,46],[4,62]],.33)
-   line([[-17,8.8],[-11,14],[-7,20],[-6,23]],.35)
-   line([[-3.7,36],[-5.4,43],[-8.1,47],[-13,52]],.34)
-   line([[-10.3,23],[-14,21],[-19,17]],.24)
-   for(let i=0;i<84;i++){
-     const h=R()*2.95-1.56,a=12+R()*17,l=R()*2.5+1.4
-     const x=-29+a*cos(h),z=31+21*sin(h)
-     line([[x,z],[x+l*sin(.7*h),z-l],[x+l*sin(.55*h)*1.65,z-1.8*l]],.079+R()*.11)
-   }
-   for(let [x,,s,a,b,c,r] of rays){
-     for(let y of [s+4,a+s,a+b+s]){
-       if(x<-50&&y===s+4)continue
-       const bend=(.5-R())*2.7
-       for(let off of [-.67,.43]){
-         const w=r*(.58+.24*R())
-         line([[x-w,y+.57*bend+off],[x-.3*w,y+off-.38-.71*R()],[x+.43*w,y-.3+off-.4*R()],[x+w,y-bend+off]],x<-50&&y===a+s?.684:.88)
-       }
-     }
-   }
-   for(let i=0;i<2600;i++){
-     const x=R()*127-70,y=R()*223-47
-     g.beginPath();g.moveTo(x,y);g.lineTo(x+2*R(),y+.96-2*R())
-     g.lineWidth=.14;g.strokeStyle=R()<.5?'#fff1de30':'#7f322219';g.stroke()
-   }
- })
-}
 export function complexion(){
- const relief=atlas(true),palm=palmLines();relief.colorSpace=T.NoColorSpace
- const skin=new T.MeshPhysicalMaterial({color:0xfff6f5,roughness:.51,ior:1.395,vertexColors:true,
-  map:atlas(),bumpMap:relief,bumpScale:.00031,sheen:.10,sheenColor:new T.Color(0xf88366),sheenRoughness:.72})
- // A little warm light wraps the keratin and skin at grazing angles.
- skin.onBeforeCompile=shader=>{
-   shader.vertexShader='attribute vec2 dorsal;varying vec2 facing;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n facing=dorsal;')
-   shader.uniforms.palmMap={value:palm}
-   shader.fragmentShader='uniform sampler2D palmMap;varying vec2 facing;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-    vec3 skinTint=diffuseColor.rgb;
-    #include <map_fragment>
-    diffuseColor.rgb=mix(skinTint*texture2D(palmMap,vMapUv).rgb,diffuseColor.rgb,smoothstep(-.36,.44,facing.x));`)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,.805,facing.y);`)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-    float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-    outgoingLight*=1.-.178*facing.y;
-    outgoingLight += diffuseColor.rgb*vec3(.035,.011,.008)*(.58+2.2*edge*edge);
-    #include <opaque_fragment>`)
- }
+ const skin=skinMaterial(rays)
  const nail=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,
-  roughness:.33,ior:1.43,clearcoat:.18,clearcoatRoughness:.22})
+   roughness:.357,ior:1.455,clearcoat:.105,clearcoatRoughness:.255})
  return {skin,nail}
 }
 
@@ -3364,10 +3266,19 @@ function nailPlate(parent,material,r,width,length){
    let y=elevation-.13+.58*(1-round)+.41*bell((t-.07)/.19)+.08*t
    y-=.55*pow(t,19)+.61*pow(1-t,19)+.73*pow(abs(u),10)
    a.setXYZ(i,x,y,z)
-   const lunula=(1-S(.067,.18,t+.21*u*u))*.48,edge=S(.807,.871,t-.085*u*u)
-   const shade=1-.136*round-.079*pow(1-t,4)
-   let c=new T.Color(0xe89d98).lerp(new T.Color(0xffd7c9),.17+.27*t+lunula)
-   c.lerp(new T.Color(0xffe7cf),edge*.92);c.multiplyScalar(shade);col.push(c.r,c.g,c.b)
+   // The lunula and the smile line curve in opposite directions. Vary the
+   // light passing through keratin without changing the contact envelope.
+   const transverse=u*u,root=t+.198*transverse
+   const lunula=(1-S(.116,.205,root))*(.46-.18*transverse)
+   const rim=t+.143*transverse+.011*u+.004*sin(7*u)
+   const fold=bell((t-.024)/.048)+.68*bell((abs(u)-.943)/.091)
+   const blush=bell((rim-.832)/.086)
+   const shade=1-.066*round-.11*fold+.009*sin(27*u+1.17*t)+.006*sin(36*u+3.36*t)
+   let c=new T.Color(0xde8d83).lerp(new T.Color(0xffc7ba),.32+.18*t)
+   c.lerp(new T.Color(0xd57670),.32*blush)
+   c.lerp(new T.Color(0xffeadc),lunula)
+   c.lerp(new T.Color(0xfce1c9),S(.842,.939,rim)*(.75-.32*transverse))
+   c.multiplyScalar(shade);col.push(c.r,c.g,c.b)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals()
  return mesh(parent,geo,material)
@@ -3379,16 +3290,16 @@ function nailPlate(parent,material,r,width,length){
 // The clockwise contour runs down the back, round the web, over the thenar
 // eminence and finally over the radial styloid. Coordinates are in mm.
 const mound=[
- [-26,12,11],[-28.7,11.2,22],[-30.8,10.7,35],[-32.9,9.6,49],[-34.6,7.9,60],
- [-36.6,4.9,65],[-37.8,.4,67],[-35.5,-6.4,65],[-31,-11.5,62],[-25.7,-14.5,60],
+ [-26,12,11],[-28.7,11.6,22],[-30.8,11.4,35],[-32.9,10.7,49],[-34.6,8.1,60],
+ [-36.6,4.9,65],[-37.8,.4,67],[-35.5,-5.7,65],[-31,-11.2,62],[-25.7,-14.5,60],
  [-19.3,-16,56.3],[-15.6,-18.6,47],[-15.9,-21.6,35],[-16.5,-21.3,23],[-18.1,-19.3,14],
- [-21.8,-17,10],[-26,-14,8.7],[-29.2,-8,8.2],[-30.7,-.7,8.5],[-29,7.2,9]
+ [-21.8,-17,10],[-26,-14,8.7],[-29.6,-8,8.2],[-31.6,-.7,8.5],[-29.5,7.2,9]
 ]
 const saddle=[
- [-34.9,7.7,22],[-36.8,7.3,30],[-37.2,6.95,40],[-37.2,6.9,49],[-37.6,5.5,56.5],
- [-38.1,3.6,60.2],[-38.1,.1,62.5],[-36.8,-5.4,61],[-34.9,-10.4,58],[-31.6,-15.2,54.6],
+ [-34.5,7.7,22],[-36.4,7.1,30],[-37.2,7.2,40],[-37.2,7.4,49],[-37.6,5.8,56.5],
+ [-38.1,3.6,60.2],[-38.1,.1,62.8],[-36.8,-5.1,61],[-34.9,-10.4,58],[-31.6,-15.2,54.6],
  [-28.4,-18.7,49.8],[-25.4,-21.6,43],[-24.3,-24.1,35],[-25,-23.8,28],[-27,-21.6,22],
- [-30.1,-18.6,18.6],[-33.1,-14,17.7],[-35.3,-9.2,17.2],[-36.2,-3,17.9],[-35.8,3.7,19.7]
+ [-30.1,-18.6,18.6],[-33.1,-14,17.7],[-34.9,-9.2,17.2],[-35.8,-3,17.9],[-35.5,3.7,19.7]
 ]
 const around=40
 function contour(source){
@@ -3452,7 +3363,7 @@ export function handForm(parent,k,materials){
  let coords=[],quads=[],sections=[],nails=[]
  const add=(x,s,warm=0,shadow=1,blush=0,web=0)=>{
    const mul=shadow
-   return coords.push([x,s,mul*(1+.041*warm+.01*blush),mul*(1-.121*warm-.024*blush),mul*(1-.107*warm-.021*blush),1-blush,web])-1
+   return coords.push([x,s,mul*(1+.035*warm+.01*blush),mul*(1-.12*warm-.015*blush),mul*(1-.106*warm-.013*blush),1-blush,web])-1
  }
  const bridge=(a,b,lim=a.length)=>{for(let i=0;i<lim;i++){
    const j=(i+1)%a.length;quads.push([a[i],a[j],b[j],b[i]])
@@ -3460,8 +3371,8 @@ export function handForm(parent,k,materials){
  const palm=[]
  // axial position, transverse half-width, depth, centre height, lateral offset
  const rows=[[-62,34,25,-2,-.4],[-46,32,23.5,-1.7,-.32],[-32,30.1,21.6,-1,0],
-  [-22,29.2,21,-.6,.1],[-13,28.7,20.1,-.35,.26],[-6,29.2,19.7,-.2,.3],
-  [0,29.4,19.1,0,.24],[7,29.9,18.6,.05,0],[13,31,18.4,.05,-.4],
+  [-22,29.6,21,-.6,.1],[-13,29.2,20.25,-.35,.26],[-6,29.5,19.7,-.2,.3],
+  [0,29.9,19.1,0,.24],[7,30.4,18.6,.05,0],[13,31.5,18.4,.05,-.4],
   [22,33.3,18.66,-.12,-.93],[34,35.1,18.6,-.43,-.71],[46,36.9,17.5,-.36,-.33],
   [57,38.7,15.7,-.12,-.26],[66,39.3,14.01,.24,-.35],[74,39.7,13.1,.26,-.43],
   [81,39.51,12.26,.19,-.72],[88,39.1,11.4,.02,-.87]]
@@ -3479,21 +3390,34 @@ export function handForm(parent,k,materials){
      const t=pow(abs(q),3)
      const x=q*w*(1-sq(q)*sq(b)*(.175-.139*end))+shift+2.3*bell((q+1)/.17)*bell((s-37)/21)
      let y=yc+b*d*sqrt(max(.1,1-.68*sq(q)+.32*sq(q)*end))
-     const wrist=bell((s+4)/12),bone=bell((s-77)/10)
+     const wrist=bell((s+4)/12),bone=bell((s-78)/10)
      const offset=(1.73-1.38*sq(q+.22)-5.9*S(.25,1,q)+.52*cos(PI*2*u-PI))*end
      y+=offset*.61
+     let tendon=0,head=0,hollow=0
      if(dorsal){
-       let cords=0
-       for(let [cx] of rays.slice(0,4))cords+=bell((x-cx*(.54+.46*S(0,77,s)))/3.3)
-       y+=b*((1.88*cords-.46)*bell((s-39)/33)+2.54*bell((x-22)/5)*wrist+1.62*bell((x+28)/8)*bell((s-43)/21))
-       y+=bone*b*(2.6*sq(sin(PI*u))-.95)-b*2.8*pow(t,1.6)*end
+       // Four tendons leave a common retinaculum, then fan out onto
+       // staggered heads. The ulnar two sit lower than the index ridge.
+       for(let f=0;f<4;f++){
+         const [cx,,reach]=rays[f]
+         const long=S(-9,reach-4,s),ax=mix([-13,-5,4,12][f],cx,long)+[1.2,-.5,1,-.9][f]*sin(long*PI)
+         tendon+=bell((x-ax)/3.18)*bell((s-45)/37)*[1.03,.91,.87,.72][f]
+         head+=bell((x-cx)/6.7)*bell((s-reach+3.2)/8.6)
+         if(f<3)hollow+=bell((x-(cx+rays[f+1][0])*.5)/4.9)*bell((s-reach+7)/15.1)
+       }
+       y+=b*(1.23*tendon-.75*hollow+2.68*head-1.03*bone-2.8*pow(t,1.6)*end)
+       y+=b*(2.01*bell((x-22)/5.7)*wrist+1.58*bell((x+28)/8)*bell((s-43)/21))
      }else{
-       y-=abs(b)*(7.6*bell((x+22)/13)*bell((s-35)/19)+4.4*bell((x-23)/12)*bell((s-49)/27)-4.1*bell(x/13)*bell((s-49)/20))
+       const thenar=bell((x+22)/13)*bell((s-35)/19)
+       const hypothenar=bell((x-23)/12)*bell((s-43)/25)
+       const cup=bell(x/13)*bell((s-49)/21)
+       const mounts=bell((s-74)/8)*(.34+.66*sq(sin(PI*u)))
+       y-=abs(b)*(7.9*thenar+5.39*hypothenar-5.67*cup+1.83*mounts)
      }
      let span=s+offset+end*(1.8*sq(sin(PI*u))-.25)
-     const az=1-.085*S(.3,1,t)-.095*bell((s+32)/12)
-     const id=add(x,span,(1.11*bone+.09)*sq(sin(PI*u))+.12*wrist,az,1-b)
-     ring.push(id);palm.push({id,x,y,s:span,weight:S(70,89,s),f:L,b})
+     const az=1-.059*S(.3,1,t)-.32*S(8,26,-s)-.137*hollow+.032*tendon
+     const id=add(x,span,.67*head+.18*bone+.12*wrist,az,1-b)
+     ring.push(id);palm.push({id,x,y,s:span,weight:S(70,89,s),f:L,
+       pull:max(0,b)*(.94*tendon+1.54*head-.65*hollow)})
    }
    if(j>6&&j<=14)bridge(sections[j-1].slice(2,31),ring.slice(2,31),28)
    else if(j)bridge(sections[j-1],ring)
@@ -3522,9 +3446,9 @@ export function handForm(parent,k,materials){
    const line=[],end=a+b+c
    const profile=[
     ...(u?[[a*.10,1,1],[a*.21,1,1],[a*.345,1,1],[a*.48,1,1],[a*.635,1,1]]:
-      [[13.85,1.04,1.03],[18.5,.986,.991],[a*.64,.912,.942]]),
-    [a-6,.906,.932],[a-3,.966,.952],[a,u?1.06:.996,u?1.028:1.005],[a+3,u?.975:.943,u?.962:.913],
-    [a+6,.893,.88],[a+.51*b,.829,.833],[a+b-5,.805,.837],
+      [[13.85,.992,.978],[18.5,.913,.94],[a*.64,.868,.902]]),
+    [a-6,.918,.925],[a-3,.954,.955],[a,u?1.045:.969,u?1.011:.98],[a+3,u?.955:.926,u?.954:.94],
+    [a+6,.875,.881],[a+.51*b,.791,.804],[a+b-5,.805,.837],
     [a+b-2.2,.827,.825],[a+b,.858,.859],[a+b+2.35,.821,.781],
     [end-c*.736,.778,.762],[end-c*.53,.77,.782],[end-c*.354,.77,.795],
     [end-c*.225,.712,.718],[end-c*.118,.608,.559],
@@ -3536,7 +3460,7 @@ export function handForm(parent,k,materials){
      for(let j=0;j<size;j++){
        const h=(j-2)*TAU/size,dx=sin(h),dy=cos(h)
        let warm=.45*bell((t-a)/6)+.31*bell((t-a-b)/5)+.28*S(end-18,end,t)
-       const shade=u?1-.02*max(0,-dy):(1-.12*abs(dx)**3*(1-S(12,42,t))-.089*(1-S(14,35,t))-.028*max(0,-dy))
+       const shade=u?1-.035*max(0,-dy):(1-.21*abs(dx)**3*(1-S(15,43,t))-.094*(1-S(14,35,t))-.034*max(0,-dy))
        let tx=x+r*rx*dx,ty=s+t,side=dy,web=0
        if(u&&t<a){
          const edge=coords[aperture[j]],m=line.length,q=column[m]
@@ -3544,7 +3468,7 @@ export function handForm(parent,k,materials){
          tx=u0*edge[0]+u1*flank[j].x+u2*ridge[j].x+u3*tx
          ty=u0*edge[1]-u1*flank[j].z-u2*ridge[j].z+u3*ty
          side=mix(edge[5],dy,S(.27,.956,q))
-         web=bell((j-13.25)/4.35)*bell((q-.472)/.392)
+         web=bell((j-13.25)/5.1)*bell((q-.472)/.392)
          warm+=.257*bell((j-24.5)/6.8)*bell((q-.54)/.36)
        }
        const id=add(tx,ty,warm,shade,1-side,web)
@@ -3580,8 +3504,11 @@ export function handForm(parent,k,materials){
    const arm=Q.setFromUnitVectors(Z,armDir)
    const point=v(),r=new T.Quaternion()
    for(let i=0;i<palm.length;i++){
-     const {id,x,y,s,weight,f,b}=palm[i]
-     let q=min(3,Math.floor(f)),a=fingers[q][1]
+     const {id,x,y:y0,s,weight,f,pull}=palm[i]
+     // The transition between adjacent digits is continuous at the webs.
+     const base=min(3,max(0,f-.5)),q=Math.floor(base)
+     const a=mix(fingers[q][1],fingers[min(3,q+1)][1],base-q)
+     const y=y0+pull*S(.07,.935,a)
      const h=weight*a*.59
      point.set(x,y*cos(h)-weight*7.52*sin(a),-s-y*sin(h)+weight*7.52*(1-cos(a)))
      point.toArray(A,id*3)
@@ -3614,6 +3541,14 @@ export function handForm(parent,k,materials){
      joints[0].copy(base);joints[1].copy(mid);joints[2].copy(dip);joints[3].copy(end)
      finger.pad.copy(end).addScaledVector(f2,-R*.698)
      const aa=rays[i][3],bb=rays[i][4],cc=rays[i][5]
+     // At a deep bend the inner skin travels a shorter arc than the
+     // centreline. Slide the two sides of the fold apart along the joint
+     // bisector. A thumb can flex sideways, so derive its concavity from
+     // the two bone axes instead of assuming it is on the palmar side.
+     const before=u?f1:f0,after=u?f2:f1
+     const inside=v().subVectors(after,before).normalize()
+     const axis=v().addVectors(before,after).normalize()
+     const squeeze=u?S(.70,.944,before.angleTo(after)):S(1.12,1.47,b1)
      for(const {t:l,rx,ry,ring} of rings[i]){
        if(u&&l<aa)continue
        if(l<=aa)point.copy(base).addScaledVector(f0,l*a/aa)
@@ -3637,16 +3572,37 @@ export function handForm(parent,k,materials){
        }
        const tip=S(aa+bb+1,aa+bb+cc*.68,l)
        const bulge=(1-abs(2*p-1))*min(b1,.96)+(1-abs(2*d-1))*min(b2,.89)
+       // Let the lateral condyles show on either side of the tendon.
+       // Preserve the original distal section, pad and nail registration.
+       const sculpt=l<aa+bb-5
+       const arc=bell((l-aa)/5.8),belly=bell((l-aa*.55)/7.2)
+       const fold=bell((l-aa-1)/3.3)*min(1,b1)
+       const offset=l-(u?aa+bb:aa)
+       const slide=(u?offset>=-5&&offset<=2.36:abs(offset)<=6.01)
+         ?squeeze*offset*.63*bell(offset/(u?4.35:5.92)):0
+       const alongWidth=side.dot(inside)/R,alongDepth=up.dot(inside)/R
        for(let j=0;j<ring.length;j++){
          const [dx,dy]=vecs[j],o=ring[j]*3
-         const w=dx*R*rx*(1-.047*dy)
+         let w=dx*R*rx*(1-.047*dy)
          let h=dy*R*ry
          if(dy>0)h*=1+.071*bulge-.105*tip
          else h*=1-.215*bulge+.03*tip
          h-=.43*tip
-         A[o]=point.x+w*side.x+h*up.x
-         A[o+1]=point.y+w*side.y+h*up.y
-         A[o+2]=point.z+w*side.z+h*up.z
+         if(sculpt){
+           const flex=arc*(u?.59:.92)
+           const extensor=bell(dx/.35)
+           w+=dx*(.57*flex*bell((dy-.22)/.51)-.36*belly*dy)
+           w+=(i<2?1:-1)*.22*belly
+           if(dy>0){
+             h+=dy*((.38*belly+.23*flex)*extensor+.35*flex*dx*dx-.39*flex*bulge)
+           }else{
+             h+=dy*dy*(.48*fold-.74*belly-.34*bell((l-aa-9)/4))
+           }
+         }
+         const shift=slide*S(.27,.735,w*alongWidth+h*alongDepth)
+         A[o]=point.x+w*side.x+h*up.x+shift*axis.x
+         A[o+1]=point.y+w*side.y+h*up.y+shift*axis.y
+         A[o+2]=point.z+w*side.z+h*up.z+shift*axis.z
        }
      }
      if(u){
@@ -3660,8 +3616,8 @@ export function handForm(parent,k,materials){
          const a=flank[j],b=ridge[j]
          const w=.12+.082*dx-.064*dy
          const slide=(1-S(6,18,-delta.y))*bell((j-13.75)/3.27)
-         const tendon=1.45*bell((j-2.5)/1.1)-.73*bell((j-5)/1.4)
-         const heel=2.4*bell((j-23.8)/3.4)+.88*bell((j-27.9)/3.9)
+         const tendon=1.95*bell((j-2.5)/1.65)-.78*bell((j-5.2)/1.55)+1.04*bell((j-8.4)/2.1)
+         const heel=2.64*bell((j-23.8)/3.4)+1.15*bell((j-27.9)/3.9)
          const radial=bell((j-36.1)/3.8)+bell((j+3.9)/3.8)
          const ax=a.x+delta.x*w+slide*1.48-.82*radial,ay=a.y+delta.y*w-heel+tendon,az=a.z+delta.z*w-slide*1.86
          const bx=b.x+delta.x*(w+.25)+slide*2.33-2.38*radial,by=b.y+delta.y*(w+.21)-heel*.78+tendon*.74,bz=b.z+delta.z*(w+.27)-slide*.79
@@ -3703,15 +3659,33 @@ const bell=x=>exp(-x*x)
 
 // Two-colour rib and stocking stitches woven from short twisted strands.
 export function knitting(){
+ // Keep stitch relief independent of the colour of the yarn. Both the
+ // light pattern and the dark ribs catch a tiny grazing highlight.
+ const weave=paint(192,192,(g,W,H,R)=>{
+   g.fillStyle='#252525';g.fillRect(0,0,W,H)
+   for(let j=-1;j<=4;j++)for(let i=-1;i<=4;i++){
+     for(let side of [-1,1]){
+       g.save();g.translate(48*i+24+11.3*side,48*j+26);g.rotate(.396*side)
+       const f=g.createLinearGradient(-12,0,12,0)
+       f.addColorStop(0,'#525252');f.addColorStop(.48,'#d9d9d9');f.addColorStop(1,'#525252')
+       g.fillStyle=f;g.beginPath();g.ellipse(0,0,11.7,33.6,0,0,TAU);g.fill()
+       g.clip();g.strokeStyle='#59595955';g.lineWidth=1.9
+       for(let y=-44;y<43;y+=7.86){g.beginPath();g.moveTo(-12,y);g.lineTo(12,y+14);g.stroke()}
+       g.restore()
+     }
+   }
+   grain(g,W,H,R,12)
+ },8)
+ weave.colorSpace=T.NoColorSpace
  function make(rib){
    const map=paint(768,768,(g,W,H,R)=>{
      g.fillStyle='#142625';g.fillRect(0,0,W,H)
-     const yarn=['#28453f','#3c5a50','#294b42','#25413c','#35504b']
+     const yarn=['#2d4c45','#446357','#315247','#2c4942','#385b50']
      for(let j=-1;j<32;j++)for(let i=0;i<32;i++){
        let x=i*24+12,y=j*24+13,c=0
        if(rib){
          const n=i%8
-         if(j===8||j===22)c=2
+         if(j===8||j===22||j===27&&i%2===0)c=2
          if(j===10||j===20||j===12&&n===4||j===18&&n===4||Math.abs(j-15)===Math.abs(n-4))c=1
          if(j===15&&n===4)c=2
        }
@@ -3729,7 +3703,7 @@ export function knitting(){
      }
      grain(g,W,H,R,19)
    })
-   return new T.MeshPhysicalMaterial({color:0xf9f9f4,roughness:.94,map,bumpMap:map,bumpScale:.00241,
+   return new T.MeshPhysicalMaterial({color:0xf9f9f4,roughness:.94,map,bumpMap:weave,bumpScale:.59,
       sheen:.56,sheenColor:new T.Color(0x475948),sheenRoughness:.95,side:T.DoubleSide,vertexColors:true})
  }
  return {rim:make(true),body:make(false)}
@@ -3755,14 +3729,19 @@ export function sleeve(scene,k,materials){
  upper.name='Shoulder and elbow'
  panel(fore,materials.rim,(u,t)=>{
    const a=u*TAU,h=TAU*32*u+.16*sin(TAU*t*2+a*4)
-   const rib=(.00082*cos(h)+.000216*cos(h*2))*(.36+.64*S(.054,.27,t))
-   const lip=.003*bell((t-.114)/.081)+.002*bell((t-.91)/.067)
-   let w=.0356+.0083*t+lip+rib-.010*(1-S(0,.082,t))
-   let d=.0277+.0109*t+lip+rib-.011*(1-S(0,.082,t))
-   const z=.0225+t*.064+.002*cos(3*a+.53)+.0013*sin(6*a-3*t)+.004*bell(t/.054)
-   const shade=(.86+.132*cos(h))*(.43+.57*S(.028,.096,t))*(1-.29*S(.88,1,t))
-   return [w*cos(a),d*sin(a),z,u*2,t,shade]
- },192,25)
+   // Fold the welt back inside the wrist. A short row of tighter stitches
+   // follows the roll so that the sleeve has a visible thickness in profile.
+   const welt=bell((t-.111)/.067),binding=bell((t-.154)/.029)
+   const rib=(.00091*cos(h)+.000178*cos(h*2))*(.33+.67*S(.054,.25,t))
+   const lip=.00235*welt+.00116*binding+.002*bell((t-.91)/.067)
+   const inside=1-S(.008,.127,t)
+   const w=.0353+.0085*t+lip+rib-.0135*inside
+   const d=.0271+.0115*t+lip+rib-.0127*inside
+   const warp=.00161*cos(3*a+.53)+.0012*sin(6*a-3*t)+.001*sin(2*a+.81)
+   const z=.012+t*.074+warp+.0082*bell(t/.038)-.0031*welt+.00029*cos(2*h)*binding
+   const shade=(.88+.128*cos(h))*(.36+.64*S(.028,.129,t))*(1-.29*S(.88,1,t))*(1+.095*binding)
+   return [w*cos(a),d*sin(a)-.00065*welt,z,u*2,t,shade]
+ },192,36)
  panel(fore,materials.body,(u,t)=>{
    const a=u*TAU,p=t+.021*sin(4*a+4*t)+.042*cos(a+2*t)+.02*sin(2*a+3*t)
    const ripple=(.0056*cos(38*p)+.002*cos(85*p+2*a))*(.25+.55*bell((p-.152)/.19)+.67*bell((p-.77)/.13))
@@ -5854,6 +5833,82 @@ export function palette(){
 }
 ````
 
+## src/seating.js
+
+````js
+import * as T from 'three'
+import {v,smooth as S,fade} from './atelier.js'
+
+// Seat coordinates are in metres, at the top face of the moving cushion.
+const hipY=.024, hipZ=.018
+export function restOnCushion(root,seat,foot=0){
+ root.position.copy(seat.localToWorld(v(0,hipY+.004*foot,hipZ+.026*foot)))
+ seat.getWorldQuaternion(root.quaternion)
+}
+export function fitHem(skirt,sit){
+ // Gather the pleats between the turned posts and lift the rear lace onto
+ // the cushion. The belt stays at its original pivot above the hips.
+ skirt.scale.x*=1-.174*sit
+ skirt.scale.y*=1-.17*sit
+}
+export function setDown(root,seat,s,t){
+ const across=S(93.84,96.22,t),bend=S(95.25,96.87,t),settle=S(96.02,97.36,t)
+ const lower=1-settle,level=S(95.2,97.37,t)
+ root.position.lerp(v(.682,1.018,.408),S(91.6,93.86,t))
+ const start=root.position.clone()
+ // Approach from above and in front. Curl the knees over the seat lip
+ // before descending and settle the last few degrees over the hips.
+ restOnCushion(root,seat)
+ root.position.add(v(.062*lower*lower,.245*lower,.127*lower).applyQuaternion(root.quaternion))
+ root.position.lerp(start,1-across)
+ root.quaternion.slerp(new T.Quaternion(),1-S(93.84,96.58,t))
+ root.rotateX(.069*fade(t,95.54,96.52,96.71,97.45))
+ s.sit=bend
+ s.headPitch*=1-level
+ s.headYaw*=1-level
+ s.roll*=1-level
+ s.gazeX*=1-level
+ s.gazeY*=1-level
+}
+
+const brace=(k,shift=0)=>({
+ fingers:[[-.065,(k<0?.765:.823)-.155*shift,.395,.451],[-.007,.271,.452,.457],[.169,.024,.252,.322],[.228,.297,.456,.321]],
+ thumb:[-46.756,-23.705,-41.748,-63.921,-41.418,-58.34,-66.602,-64.28,-54.86,-.54,.09,.91],
+ twist:.066
+})
+const loose={
+ fingers:[[-.084,.21,.34,.19],[-.013,.23,.42,.2],[.056,.24,.45,.22],[.112,.29,.48,.25]],
+ thumb:[-46,-16,-60,-53,-25,-84,-51,-36,-105,-.86,.43,-.04],
+ twist:0
+}
+export function seatHands(k,t,h,F,state,cross){
+ const {root}=h
+ // One hand at a time changes its grip. The index curls behind the
+ // puffed sleeve, the thumb steadies the front. All offsets in hip mm.
+ const change=k<0?94.98:95.73,press=S(change,change+.75,t)
+ if(!press)return state
+ const pose=(x,y,z,p,a,b,g)=>({
+   p:root.localToWorld(v(k*x,y,z).multiplyScalar(.001)),
+   q:root.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(p,k*a,k*b,'YXZ'))),g
+ })
+ const arc=Math.sin(Math.PI*press)
+ const firm=pose(152.623,93.96,84.126,.173,.256,-.496,brace(k,arc))
+ if(press<1){
+   const shift=cross(state,firm,press)
+   shift.p.add(v(k*.005*arc,0,0).applyQuaternion(root.quaternion))
+   return shift
+ }
+ // Wait until the cushion bears the weight. Uncurl and lift over the
+ // bentwood arms before withdrawing towards the viewer's shoulders.
+ const u=t-(k<0?97.49:97.58)
+ if(u<=0)return firm
+ const rise=S(0,.3,u),away=S(.13,.99,u)
+ const lift=pose(199,135,89,.16,.24,-.51,brace(k,1.55))
+ const retreat=k<0?pose(-110,17,734,-.235,-.71,-.93,loose):pose(714,8,275,-.18,.725,-.91,loose)
+ return cross(cross(firm,lift,rise),retreat,away,.025)
+}
+````
+
 ## src/silkPhysics.js
 
 ````js
@@ -6271,6 +6326,245 @@ export function loom(haunted=false,seed=null){
    return x
  }
  return {strips,history,sample,fork,move,rise}
+}
+````
+
+## src/skinSurface.js
+
+````js
+import * as T from 'three'
+import {paint,rng,TAU} from './atelier.js'
+const {sin,cos,min}=Math
+
+// The UV layout is in relaxed millimetres. Pigment and height use the
+// same seeded paths. A fold is mainly a change of slope, with only a
+// little haemoglobin visible at the bottom of the crease.
+function draw(g,W,H,rays,palm,relief){
+ const R=rng(palm?92751:47445),scale=W/144
+ g.save()
+ g.fillStyle=relief?'#808080':palm?'#efb7ab':'#e6b1a2'
+ g.fillRect(0,0,W,H)
+ g.setTransform(scale,0,0,-scale,85*scale,184*scale)
+ g.lineCap='round';g.lineJoin='round'
+ function stain(x,y,a,b,tint,amount){
+   g.save();g.translate(x,y);g.scale(a,b)
+   const f=g.createRadialGradient(0,0,0,0,0,1)
+   f.addColorStop(0,tint);f.addColorStop(1,tint+'00')
+   g.globalAlpha=amount;g.fillStyle=f;g.fillRect(-1,-1,2,2)
+   g.restore()
+ }
+ function line(path,width,tint,amount,shift=0){
+   const [x,y]=path[0],[a,b]=path.at(-1)
+   const grad=g.createLinearGradient(x,y,a,b)
+   grad.addColorStop(0,tint+'00');grad.addColorStop(.27,tint)
+   grad.addColorStop(.71,tint);grad.addColorStop(1,tint+'00')
+   g.strokeStyle=grad;g.lineWidth=width;g.globalAlpha=amount
+   g.beginPath();g.moveTo(x,y+shift)
+   for(let j=1;j<path.length-1;j++){
+     const [u,v]=path[j],[r,s]=path[j+1]
+     g.quadraticCurveTo(u,v+shift,(u+r)*.5,(v+s)*.5+shift)
+   }
+   g.lineTo(a,b+shift);g.stroke();g.globalAlpha=1
+ }
+ function fold(points,size=1,strength=1){
+   const low=relief?'#171717':'#994333',high=relief?'#eeeeee':'#fff1d7'
+   line(points,1.17*size,low,(relief?.071:.046)*strength)
+   line(points,.31*size,low,(relief?.20:.088)*strength)
+   line(points,.38*size,high,(relief?.094:.066)*strength,.39*size)
+ }
+ if(!relief){
+   const color=rng(1138)
+   for(let i=0;i<3150;i++){
+     const size=i<350?11:i<1600?3.5:1.2
+     stain(color()*137-80,color()*232-52,.75+size*color(),1.1+size*color(),
+       color()<.48?'#ac4d45':'#fff8e3',.039+.068*color())
+   }
+   if(palm){
+     stain(-26,32,26,31,'#d05e4a',.27)
+     stain(5,41,26,40,'#fff0c7',.37)
+     stain(26,40,15,36,'#cc5947',.25)
+   }else{
+     stain(2,34,39,54,'#ffefdf',.19)
+     stain(-37,43,21,23,'#c45146',.12)
+     for(let j=0;j<18;j++){
+       const x=color()*68-35,y=color()*139-13
+       stain(x,y,.24+color()*.53,.29+color()*.48,'#893220',.1+color()*.14)
+     }
+   }
+ }
+ if(!palm){
+   // Translucent veins running diagonally between the extensor tendons.
+   // The broader, cooler wash sits under a very shallow raised centre.
+   const arcs=[
+    [[-14,-31],[-15,-5],[-18,10],[-15,28],[-21,38],[-16,48],[-19,61],[-17,73]],
+    [[-17,31],[-12,38],[-2,43],[2,57],[0,75]],
+    [[9,-28],[9,-5],[13,6],[12,25],[16,35],[15,44],[20,54],[18,70]],
+    [[13,22],[7,28],[5,40],[-5,45],[-12,41]],
+    [[-18,7],[-21,17],[-29,22],[-31,31],[-37,36],[-40,43]]
+   ]
+   for(const pts of arcs){
+     for(const [width,a] of [[6.5,.028],[4.1,.036],[2.8,.044],[1.6,.027],[.8,.018]]){
+       line(pts,width,relief?'#ffffff':'#687f85',a*(relief?1.05:.39))
+     }
+   }
+ }else{
+   for(const [y,s] of [[-6,.52],[.8,1],[4.7,.41]])
+     fold([[-26,y+1.9],[-16,y+.1],[-8,y-.9],[11,y+1.3],[25,y-.3]],.94,s)
+   fold([[-23,3],[-12,11],[-6,20],[-3,31],[-4,41],[-7,49],[-14,55],[-22,58],[-34,61]],1.7,1.24)
+   fold([[-30,58],[-18,56.9],[-7,54],[-1,53],[14,50],[28,46],[38,41]],1.15,1.18)
+   fold([[-15,77],[-9,72],[-6,69],[9,63],[26,62],[38,57]],1.45,1.13)
+   fold([[-1,13],[1,26],[1,37],[5,46],[4,62]],.82,.59)
+   fold([[-17,8.8],[-11,14],[-7,20],[-6,23]],.54,.73)
+   fold([[-3.7,36],[-5.4,43],[-8.1,47],[-13,52]],.64,.65)
+   fold([[-10.3,23],[-14,21],[-19,17]],.45,.52)
+   for(let i=0;i<63;i++){
+     const h=R()*2.95-1.56,a=12+R()*18,l=R()*3.5+1.4
+     const x=-29+a*cos(h),z=31+21*sin(h)
+     fold([[x,z],[x+l*sin(.7*h),z-l],[x+l*sin(.55*h)*1.65,z-1.8*l]],.45,.20+R()*.26)
+   }
+ }
+ for(let i=0;i<rays.length;i++){
+   const [x,,s,a,b,c,r,n]=rays[i],end=s+a+b+c,thumb=i===4
+   if(!relief){
+     stain(x,end-7,r*1.2,13,'#d25950',palm?.33:.26)
+     stain(x,end-9,r*.64,7,'#ffe2c4',palm?.21:.13)
+     stain(x,s+a*.60,r*.74,12,'#ffefd3',.14)
+   }else if(palm){
+     // Nested ridges flatten near the nail and curl around the pad centre.
+     // They contribute only a few microns of height. Mipmaps resolve them
+     // away when the hand leaves close focus.
+     for(let k=1;k<17;k++){
+       const p=[]
+       for(let j=0;j<=56;j++){
+         const a=j/56*TAU-2.09
+         const h=sin(a)*k*.57
+         p.push([x+.62+h*.137+.411*k*cos(a),end-.412*c+h+.76*cos(2*a)*min(1,k/7)])
+       }
+       g.beginPath();g.moveTo(...p[0])
+       for(const q of p)g.lineTo(...q)
+       g.lineWidth=.18;g.strokeStyle='#626262'
+       g.globalAlpha=.16*(1-(k/17)**3);g.stroke()
+     }
+     g.globalAlpha=1
+   }
+   for(let j=0;j<3;j++){
+     if(thumb&&j===0)continue
+     const joint=s+[palm?5:0,a,a+b][j],mcp=j===0,l=j===2?.77:1
+     if(!relief){
+       stain(x,joint,r*1.44,12*l,'#bd4547',mcp?.31:.28)
+       stain(x-1,joint+.8,r*.63,5.2*l,'#ffe4c7',.29)
+       if(!palm){
+         stain(x-r*.59,joint-1,r*.44,6*l,'#9d433d',.105)
+         stain(x+r*.58,joint+1,r*.39,5.3*l,'#9d433d',.145)
+       }
+     }
+     const angle=(R()-.5)*.23+(thumb&&j===1?.13:0)
+     const width=r*l*(mcp?.79:.98)
+     // An oblique flexion crease and fine interrupted branches. The
+     // metacarpal heads stretch on a closed fist, leaving fewer folds.
+     for(let q=0;q<(palm?3:mcp?4:7);q++){
+       const primary=q===0,delta=primary?0:(q%2?1:-1)*(.56+R()*(mcp?2.6:1.8))*l
+       const center=x+(primary?0:(R()-.5)*width*.88)
+       const half=width*(primary?.93:.27+R()*.45),phase=R()*TAU,slope=angle+.22*(R()-.5)
+       const curve=(palm?1:-1)*(.64+R()*.85)*(q===2?-1:1)
+       const pts=[]
+       for(let k=-6;k<=6;k++){
+         let u=k/6
+         pts.push([center+half*u,joint+delta+half*u*slope+curve*u*u+.23*sin(4*u+phase)+R()*.18])
+       }
+       fold(pts,(primary?1.23:.51+.52*R())*l,(palm?1.25:mcp?.97:1.05)*(primary?1:.40+.23*R()))
+     }
+   }
+   if(!palm){
+     const surround=[]
+     for(let j=-24;j<=24;j++){
+       const h=j/24*2.19
+       surround.push([x+n*.95*sin(h),end-c*(.429+.305*cos(h))])
+     }
+     // The proximal nail fold joins the skin, with no outline on the pad.
+     line(surround,2.15,relief?'#ffffff':'#c06255',.13)
+     line(surround,.82,relief?'#aaaaaa':'#983e35',.085)
+   }
+ }
+ // Fine skin grain is drawn at a much lower contrast than the landmarks.
+ g.globalAlpha=relief?.113:.072;g.lineWidth=.14
+ for(let i=0;i<9100;i++){
+   const x=R()*135-80,y=R()*224-45
+   g.strokeStyle=R()<.51?'#fffaf1':relief?'#333333':'#893e2f'
+   g.beginPath();g.moveTo(x,y)
+   g.quadraticCurveTo(x+.75,y+(R()-.5)*.6,x+.51+R()*1.12,y+(.5-R())*2)
+   if(R()<.37)g.lineTo(x+2.19,y+(R()-.5)*1.1)
+   g.stroke()
+ }
+ g.restore()
+}
+function reliefAtlas(rays){
+ const tex=paint(1152,1920,(g,w,h,R)=>{
+   draw(g,w,h,rays,false,true)
+   const map=g.getImageData(0,0,w,h),dst=map.data
+   draw(g,w,h,rays,true,true)
+   const src=g.getImageData(0,0,w,h).data
+   for(let i=0;i<dst.length;i+=4){
+     const grain=R()+R()-1,pores=R()<.033?1:0
+     dst[i]+=grain*5-pores*8
+     dst[i+1]=src[i]+grain*3.4-pores*3
+     dst[i+2]=128+grain*106-pores*34
+   }
+   g.putImageData(map,0,0)
+ })
+ tex.colorSpace=T.NoColorSpace
+ return tex
+}
+
+export function skinMaterial(rays){
+ const relief=reliefAtlas(rays)
+ const pigment=palm=>paint(palm?864:1152,palm?1440:1920,(g,w,h)=>draw(g,w,h,rays,palm,false))
+ const palm=pigment(true)
+ const skin=new T.MeshPhysicalMaterial({color:0xfff9f7,roughness:.58,ior:1.39,
+   specularIntensity:.84,vertexColors:true,map:pigment(false)})
+ skin.onBeforeCompile=shader=>{
+   shader.uniforms.palmMap={value:palm}
+   shader.uniforms.skinHeight={value:relief}
+   shader.vertexShader='attribute vec2 dorsal; varying vec2 facing;\n'+shader.vertexShader
+     .replace('#include <begin_vertex>','#include <begin_vertex>\n facing=dorsal;')
+   // Scatter the red wavelengths further across the light terminator.
+   // This replaces only the diffuse lobe. GGX, light falloff, shadow maps
+   // and ambient illumination are evaluated by the physical material.
+   const lights=T.ShaderChunk.lights_physical_pars_fragment.replace(
+     'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',`
+       float ndlSkin=dot(geometryNormal,directLight.direction);
+       float thinSkin=smoothstep(.471,.681,vMapUv.y)+.36*facing.y;
+       vec3 scatterWidth=vec3(.286,.146,.102)*(.77+.57*thinSkin);
+       vec3 scaleSkin=1./(1.+scatterWidth);
+       vec3 skinIrradiance=max(vec3(0.),ndlSkin+scatterWidth)*scaleSkin*scaleSkin;
+       float throughSkin=saturate(-dot(geometryViewDir,directLight.direction));
+       skinIrradiance+=vec3(.081,.013,.006)*thinSkin*throughSkin*throughSkin*saturate(.38-ndlSkin);
+       reflectedLight.directDiffuse+=directLight.color*mix(vec3(dotNL),skinIrradiance,.68)
+          *BRDF_Lambert(material.diffuseColor);`)
+   shader.fragmentShader='uniform sampler2D palmMap,skinHeight; varying vec2 facing;\n'+shader.fragmentShader
+    .replace('#include <lights_physical_pars_fragment>',lights)
+    .replace('#include <map_fragment>',`
+      float dorsum=smoothstep(-.49,.51,facing.x);
+      vec3 skinData=texture2D(skinHeight,vMapUv).rgb;
+      vec3 pigment=mix(texture2D(palmMap,vMapUv).rgb,texture2D(map,vMapUv).rgb,dorsum);
+      diffuseColor.rgb*=pigment*(.933+.125*skinData.b);
+      diffuseColor.rgb*=1.-vec3(.12,.17,.18)*facing.y;`)
+    .replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor+=.17*(skinData.b-.5)+.05*(1.-dorsum)+.074*facing.y;`)
+    .replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      // Reconstruct a surface gradient in millimetres. Attenuate relief
+      // near the silhouette, where a single pixel covers a long skin arc.
+      vec3 dxSkin=dFdx(-vViewPosition)*1000.,dySkin=dFdy(-vViewPosition)*1000.;
+      float skinH=mix(skinData.g,skinData.r,dorsum)*.905;
+      vec3 r1Skin=cross(dySkin,normal),r2Skin=cross(normal,dxSkin);
+      float detSkin=dot(dxSkin,r1Skin);
+      vec3 gradSkin=(r1Skin*dFdx(skinH)+r2Skin*dFdy(skinH))*sign(detSkin)/max(.00036,abs(detSkin));
+      float strengthSkin=smoothstep(.12,.63,abs(dot(normal,normalize(vViewPosition))));
+      normal=normalize(normal-strengthSkin*gradSkin/(1.+2.75*length(gradSkin)));`)
+ }
+ return skin
 }
 ````
 
@@ -6759,6 +7053,7 @@ export function inlay(room,tea){
 import * as T from 'three'
 import {v,group,mat,tube,shade,ellipse,cloth,paint,grain,bake,rng,TAU} from './atelier.js'
 import {makeHands} from './handActing.js'
+import {fingerShadows} from './dollMaterials.js'
 function wool(dark){
  let tex=paint(512,512,(g,W,H,R)=>{
  g.fillStyle=dark?'#28242a':'#2b403a';g.fillRect(0,0,W,H)
@@ -6833,6 +7128,7 @@ export function viewpoint(scene,actors,tea,present,winter){
   curl.rotateZ(-.19+.377*Math.sin(s*3.8));curl.rotateY(.52*Math.cos(4.9*s))
  }
  arms.update(F,sitting)
+ fingerShadows(hands,t)
  }
  return {knees,hands,update}
 }
@@ -6898,7 +7194,7 @@ import {axis} from './grasp.js'
 
 // The three brass petals repeat every 120 degrees. Only the driving
 // stroke moves the shaft. During recovery the other hand bears the load.
-export const pitch=TAU/3, depth=31
+export const pitch=TAU/3, depth=37
 const turns=[[79.54,79.984],[80.327,80.748],[81.105,81.584]]
 export function winding(t){
  let count=0,lift=0,open=0,reset=0,engaged=false,pressure=0
@@ -6924,7 +7220,9 @@ export function winding(t){
 const pose={fingers:[[-.02,.585,1.04,.575],[.053,.81,1.35,.77],[.06,.915,1.45,.81],[.103,1.04,1.47,.81]],
  thumb:[-46,-31,-54,-54,-53,-82,-46,-77,-103,-.94,.21,.27],twist:.49}
 const Z=v(0,0,1),face=new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.PI)
-const gripQ=new T.Quaternion(.313744,.409587,.295747,.803951).normalize()
+const roll=new T.Quaternion().setFromAxisAngle(v(0,1,0),-.48)
+const gripQ=new T.Quaternion(.313744,.409587,.295747,.803951).normalize().premultiply(roll)
+const heel=v(103.04-13,42.78,76.31).applyQuaternion(roll).add(v(13.45,.054,0))
 export function windHand(key,w){
  const {reset,open,lift,pressure}=w
  const g={thumb:pose.thumb.slice(),twist:pose.twist,fingers:pose.fingers.map(([s,a,b,c],i)=>{
@@ -6937,7 +7235,7 @@ export function windHand(key,w){
  }
  const q=key.getWorldQuaternion(new T.Quaternion()).multiply(face)
  q.multiply(new T.Quaternion().setFromAxisAngle(Z,reset*pitch))
- const p=v(103.04+lift*16,42.78,depth+76.31+lift*35).multiplyScalar(.001)
+ const p=heel.clone().add(v(lift*16+open*4.4,0,depth+lift*35)).multiplyScalar(.001)
  p.applyQuaternion(q).add(key.getWorldPosition(v()))
  return {p,q:q.multiply(gripQ),g}
 }
@@ -6958,7 +7256,7 @@ export function tintPads(hand,w,t){
    return
  }
  if(!base){base=attribute.array.slice();pigment.set(hand,base)}
- const p=v(),origin=v(103.04+w.lift*16,42.78,76.31+w.lift*35)
+ const p=v(),origin=heel.clone().add(v(w.lift*16+w.open*4.4,0,w.lift*35))
  for(const j of [0,4])for(const i of hand.contact.fingers[j].tipIndices){
    p.fromArray(hand.contact.positions,i*3).applyQuaternion(gripQ).add(origin)
    const u=p.x-13,a=Math.atan2(p.y*6.95,u*4.72)

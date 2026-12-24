@@ -9,6 +9,12 @@
 
 **[打开贺卡 · Open the card](https://jesunswu.github.io/a-christmas-present/)**　·　[离线观看 · Offline copy](https://github.com/jesunswu/a-christmas-present/releases/latest)　·　[浏览源码 · Read the code](Source.md)　·　[下载工程 · Download source](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
+## v5.1.0 · 上发条与摇椅
+
+[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[手部动作对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
+
+点开片段后轻触贺卡即可从对应镜头开始。Select a scene, then tap the card to begin.
+
 ## 平安夜 · Christmas Eve
 
 点击贺卡开始。按住拖动或单指滑动可以环顾房间，轻点物件试试看。松开手，镜头会继续带路。建议横屏观看，先调低音量。片中有突然靠近的画面和突发声响。
@@ -39,6 +45,6 @@ npm run build
 npm test
 ```
 
-`dist/index.html`　·　v5.0.0　·　[Three.js · MIT](THREE-LICENSE.txt)
+`dist/index.html`　·　v5.1.0　·　[Three.js · MIT](THREE-LICENSE.txt)
 
 素材来源与授权说明见工程内的 `CREDITS.md`。The source archive includes asset credits and license notes in `CREDITS.md`.
