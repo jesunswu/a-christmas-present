@@ -9,9 +9,13 @@
 
 **[打开贺卡 · Open the card](https://jesunswu.github.io/a-christmas-present/)**　·　[离线观看 · Offline copy](https://github.com/jesunswu/a-christmas-present/releases/latest)　·　[浏览源码 · Read the code](Source.md)　·　[下载工程 · Download source](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
-## v5.1.0 · 上发条与摇椅
+## v5.2.0 · 初次见面 · Meeting Eleanor
 
-[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[手部动作对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
+[抱起玩偶 · First lift](https://jesunswu.github.io/a-christmas-present/#lift)　·　[数数 · Counting](https://jesunswu.github.io/a-christmas-present/#count)　·　[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[前后对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
+
+Eleanor 换上了分缕卷发和玻璃眼。双手先托稳她，再抱出盒子。她的第一句话和躲猫猫时的耳语都重新录制了。
+
+Eleanor has layered curls and glass eyes. Watch both hands take her weight, then listen as her new voice falls to a whisper.
 
 点开片段后轻触贺卡即可从对应镜头开始。Select a scene, then tap the card to begin.
 
@@ -45,6 +49,6 @@ npm run build
 npm test
 ```
 
-`dist/index.html`　·　v5.1.0　·　[Three.js · MIT](THREE-LICENSE.txt)
+`dist/index.html`　·　v5.2.0　·　[Three.js · MIT](THREE-LICENSE.txt)
 
 素材来源与授权说明见工程内的 `CREDITS.md`。The source archive includes asset credits and license notes in `CREDITS.md`.

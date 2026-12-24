@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.1.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.2.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -20,10 +20,14 @@
 - [`src/dollMaterials.js`](#srcdollmaterialsjs)
 - [`src/dollSurface.glsl`](#srcdollsurfaceglsl)
 - [`src/dollTailor.js`](#srcdolltailorjs)
+- [`src/dollVoice.js`](#srcdollvoicejs)
 - [`src/film.glsl`](#srcfilmglsl)
 - [`src/fracture.js`](#srcfracturejs)
 - [`src/gaze.js`](#srcgazejs)
 - [`src/grasp.js`](#srcgraspjs)
+- [`src/hairLight.glsl`](#srchairlightglsl)
+- [`src/hairLocks.js`](#srchairlocksjs)
+- [`src/hairMaterial.js`](#srchairmaterialjs)
 - [`src/handActing.js`](#srchandactingjs)
 - [`src/handForm.js`](#srchandformjs)
 - [`src/handSleeve.js`](#srchandsleevejs)
@@ -67,7 +71,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.1.0">
+<meta name="version" content="5.2.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -342,7 +346,7 @@ function start(){
  if(!ready){$('action').textContent='正在点亮树灯';return}
  if(mode!=='cover')return
  mode='opening';$('front').classList.add('unseal');ui()
- const cue=location.hash==='#winding'?76.9:location.hash==='#chair'?93.35:0
+ const cue=({'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2})[location.hash]??0
  setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom(cue)},860)
 }
 function pause(){
@@ -827,7 +831,7 @@ import {createDoll} from './doll.js'
 import {setDown,restOnCushion,fitHem} from './seating.js'
 import {v,TAU,smooth as S,clamp,mix,fade,shade,rng} from './atelier.js'
 const PI=Math.PI,sz=[.19,.095,0],ease=S
-function lip(t,a,b){return fade(t,a,a+.1,b-.06,b)*(.13+.38*Math.abs(Math.sin(t*12.5)+.35*Math.cos(19*t)))}
+import {jawMotion,groupJaw} from './dollVoice.js'
 const parkour=[[.2,.185,-.36],[.064,.211,-.315],[-.055,.202,-.215],[.072,.202,-.105],[.36,.202,-.052],[.72,.202,-.061],[1.06,.202,-.094],[1.36,.202,-.17],[1.57,.049,-.22]]
 const sneak=new T.CatmullRomCurve3(parkour.map(k=>v(...k)))
 const moveUnder=new T.CatmullRomCurve3([[.012,.093,-5.512],[.06,.096,-5.91],[-.21,.096,-6.42],[-.23,.094,-7.04],[.02,.094,-7.72],[.78,.093,-7.93]].map(k=>v(...k)))
@@ -896,7 +900,7 @@ export function cast(scene,room){
     const to=eye.clone().sub(r.position).add(v(0,-.18,0)),d=to.length(),w=Math.atan2(to.x,to.z)-r.rotation.y
     const spin=S(i<3?196.56:i<9?201.17:205.62,i<3?197.42:i<9?202:206.44,t)
     s.headYaw=spin*Math.atan2(Math.sin(w),Math.cos(w));s.headPitch=-spin*Math.asin(clamp(to.y/d,-.93,.93))
-    s.sit=sit;s.jaw=lip(t,216.86+.029*(i%11),218.77);s.lap=(i%4)*.19
+    s.sit=sit;s.jaw=groupJaw(t,i);s.lap=(i%4)*.19
     if(sit){
       s.headPitch+=(1-spin)*.38*Math.sin(i*10.1)
       s.headYaw+=(1-spin)*.47*Math.cos(i*17.61)
@@ -932,12 +936,15 @@ export function cast(scene,room){
   const aside=fade(t,88.22,89.94,91.65,93.34)
   root.position.set(1.39+.342*aside,.102+.426*u-.093*aside,.579+.048*u-.029*aside)
   root.rotation.x=-PI*.5*(1-up);root.rotation.y=turn*PI
-  Object.assign(s,{eyes:S(73.42,75.73,t),headYaw:-.18*wind+.14*S(84,85,t),headPitch:-.137*u,roll:-.079*S(81.09,82.71,t),hug:1,bear:true,key:spring.angle,winding:spring,jaw:lip(t,83.67,88.4),hair:.107*Math.sin(turn*PI*3)})
+  Object.assign(s,{eyes:S(73.42,75.73,t),headYaw:-.18*wind+.14*S(84,85,t),headPitch:-.137*u,roll:-.079*S(81.09,82.71,t),hug:1,bear:true,key:spring.angle,winding:spring,jaw:jawMotion(t),hair:.107*Math.sin(turn*PI*3)})
   // The weighted lids arrive before the pupils seem to find the spectator.
   const align=S(75.73,75.877,t),catchLight=S(83.284,83.44,t)
   s.gazeX=mix(-.201,.036,align)+.15*fade(t,78,79,83.29,83.44)-.02*catchLight
   s.gazeY=mix(.132,-.076,align)-.038*catchLight
   s.roll+=.033*fade(t,84.73,85.01,88.72,89.71)
+  // The eyes register the spectator before the last two words.
+  s.gazeY+=.049*fade(t,86.43,86.55,86.958,87.02)
+  s.gazeX-=.064*fade(t,86.43,86.55,86.958,87.02)
   if(t>=91.6)setDown(root,room.anchors.seat,s,t)
  }else if(t<125.5){
   restOnCushion(root,room.anchors.seat,foot)
@@ -954,8 +961,7 @@ export function cast(scene,room){
   root.rotation.y=-.128-2.486*S(0,.18,escape)
   if(escape>=1)root.visible=false
   s.floorSit=1-S(0,.142,escape);s.walk=fade(escape,0,.1,.9,1);s.stride=escape*TAU*10;s.cover=(1-fade(t,135.3,136.52,141.54,143.4))*(1-S(.0,.125,escape));s.headPitch=-.212*(1-s.cover)
-  s.jaw=lip(t,135.36,136.81)+lip(t,139.45,141.12)
-  if(t>=143&&t<=156.64)s.jaw=.15+.12*Math.sin(t*17)
+  s.jaw=jawMotion(t)
   s.roll=fade(t,136,137,141,142)*-.142
   s.gazeX=.186*(1-S(136.55,136.682,t))+.035;s.gazeY=-.073-.025*S(139.18,139.31,t)
   shadow.visible=escape<1
@@ -1361,8 +1367,10 @@ export function crowdSkin(root,material){
 ## src/dollHair.js
 
 ````js
-import * as T from 'three';
-import {V,C,group,mesh,ell,pipe,surface,spline,rand,mix,sat,sm,sq,sin,cos,abs,exp,sqrt,pow,min,max,PI,TAU} from './dollForm.js';
+import * as T from 'three'
+import {V,C,group,mesh,ell,pipe,surface,rand,mix,sm,sin,cos,abs,pow,sqrt,max,PI,TAU} from './dollForm.js';
+import {foundation,lock} from './hairLocks.js'
+import {hairMaterial} from './hairMaterial.js'
 const gold=[0xc08843,0x884d22,0xe1b061,0xfbd681,0xac763c,0xeabb69,0x724122];
 const red=0x720d1d,rim=0xcfaa6b;
 export function bow(size,low,shade=red){
@@ -1385,124 +1393,184 @@ export function bow(size,low,shade=red){
   }
   return G.map(g=>g.scale(size,size,size))
 }
-function strand(pts,w,c,N,low,thin=false){
- const n=low?max(8,N/4|0):N,m=low?5:thin?3:13;
- const curve=new T.CatmullRomCurve3(pts.map(p=>V(...p)));
- curve.arcLengthDivisions=n*3;
- const {normals,binormals}=curve.computeFrenetFrames(n,false);
- const centers=curve.getSpacedPoints(n);
- return surface(n,m,(u,v,i)=>{
-   const a=v*TAU+u*.88, s=(typeof w==='function'?w(u):w)*(.97+.048*cos(a*5));
-   return V().copy(centers[i]).addScaledVector(normals[i],s*cos(a)).addScaledVector(binormals[i],.87*s*sin(a)).toArray()
+
+// A shallow, off-centre part opens out into two banks of Marcel waves.
+// Hair turns back at the temples, leaving the pins and brows exposed.
+function crown(){
+ const out=[foundation()],r=rand(3770)
+ for(const i of [-1,1]){
+   const sweep=i===1
+   const fringe=sweep?
+    [[-11,54,35],[-6,52,41],[2,42,50],[15,32,51],[29,29,45],[40,31,37],[48,33,28],[55,20,17],[53,8,17]]:
+    [[-10,54,35],[-17,52,40],[-22,43,46],[-26,32,46],[-34,24,43],[-41,25,36],[-48,31,27],[-54,21,21],[-50,10,19]]
+   const ridge=[[0,63,-16],[9*i,68,-17],[23*i,65,-18],[38*i,58,-20],[49*i,45,-23],[56*i,31,-24],[59*i,13,-21],[55*i,0,-15],[48*i,-10,-11]]
+   for(let j=0;j<8;j++){
+     const v=j/7,turn=sin(v*PI),phase=TAU*r()
+     const guide=fringe.map(([x,y,z],k)=>{
+       const [a,b,c]=ridge[k],rev=k/8
+       const q=v+turn*.077*sin(5*rev+phase)
+       const loft=turn*sin(PI*rev)
+       const X=mix(x,a,q)+loft*i*(8+2*sin(phase+k)),Z=mix(z,c,q)+loft*(8.37+2*cos(k+phase))
+       const Y=mix(y,b,q)+loft*(8.7+3*sin(k+phase))
+       const scalp=2.3+66.81*sqrt(max(0,1-(X/59.9)**2-((Z+2)/56.86)**2))
+       return [X,k===0?scalp-.83:k<4?max(Y,scalp+2.61):Y,Z]
+     })
+     const w=8+2*r()
+     lock(out,r,guide,{scalp:true,n:38,m:13,width:t=>w*sm(-.14,.148,t)*sm(1.005,.64,t),depth:.44+.082*r(),shade:.82+.25*r(),children:j%2?1:2,fly:6})
+   }
+   // The part curves away and dissolves into the loose, pinned back.
+   for(let j=0;j<7;j++){
+     const v=j/6,off=i>0?.13:0,phase=r()*TAU
+     const apex=[-.6+i*1.4,66-4*v,-11-8*v]
+     const outer=[[11*i,68,-19],[26*i,61,-25],[40*i,51,-32],[48*i,39,-35],[54*i,25,-32],[56*i,12,-28],[54*i,-4,-21],[48*i,-16,-19]]
+     const inner=[[0,65,-23],[1,57,-39],[-4,43,-50],[-6,25,-59],[0,10,-64],[4,-3,-62],[1,-20,-57],[-9,-33,-43]]
+     const guide=[apex,...outer.map(([x,y,z],k)=>{
+       const [a,b,c]=inner[k],q=v-.037*off,loft=sin(v*PI)*sin(.32+k*.35)
+       return [mix(x,i*a,q)+loft*i*(6+3.92*sin(k*.96+phase)),mix(y,b,q)+loft*2*cos(phase+k),mix(z,c,q)-loft*(6.7+2.52*sin(.89*k+phase))]
+     })]
+     lock(out,r,guide,{scalp:true,n:34,m:12,width:t=>(7.6+4*t)*sm(-.08,.19,t)*sm(1.01,.76,t),depth:.45+.13*r(),shade:.76+.26*r(),children:1,fly:4})
+   }
+   const crest=[[39*i,35,32],[46*i,32,31],[50*i,24,30],[48*i,13,34],[44*i,7,37],[40*i,9,38],[41*i,14,35],[50*i,13,31]]
+   lock(out,r,crest,{scalp:true,n:32,m:10,width:t=>2.7*sm(0,.22,t)*sm(.98,.46,t),depth:.55,shade:.96,children:2,fly:6})
+   const wave=rand(705*i)
+   for(let k=0;k<2;k++){
+     const strand=Array.from({length:15},(_,l)=>{
+       const t=l/14,a=1.39+2.07*t-.071*k
+       const y=26-34*t-7.1*k+3.3*i*t+4.7*sin(6.2*t)
+       const rad=54+10*sm(0,.34,t)+9*sm(.22,.61,t)-17*sm(.76,1,t)+1.2*sin(7.7*t+i)+.81*k
+       return [i*rad*sin(a),y,rad*cos(a)]
+     })
+     lock(out,wave,strand,{scalp:true,n:44,m:12,width:t=>(10.1-4*k)*sm(0,.29,t)*sm(1,.78,t),depth:.54,shade:.89-.13*k,children:2,fly:5})
+   }
+ }
+ // A narrow lock turns twice around the pinned half-up hair.
+ for(let i of [-1,1]){
+   const wrap=[[7,-10,-61],[7,-18,-69],[4,-16,-76],[1,-8,-79],[-3,1,-78],[-6,7,-72],[-7,9,-60]]
+   lock(out,rand(153*i),wrap.map(([x,y,z],k)=>[x+i*(2.45+.51*sin(k)),y+i,z]),{
+     n:25,m:10,width:t=>3.71*sm(0,.22,t)*sm(1,.71,t),depth:.73,shade:.94,children:1,fly:3})
+ }
+ // Laid under the high wave, a shorter spit curl loosens along the part.
+ for(let j=0;j<2;j++){
+   const w=j?2.64:5.4
+   const guide=j?
+      [[-12,55,33],[-13,46,44],[-11,34,52],[-3,27,54],[7,23,52],[17,25,49],[23,30,46]]:
+      [[-10,55,31],[-9,49,42],[-6,39,50],[4,30,53],[15,26,51],[25,28,46],[34,32,40],[47,28,30]]
+   lock(out,r,guide,{scalp:true,n:36,width:t=>w*sm(-.04,.38,t)*sm(1.001,.7,t),depth:.6,shade:.96,children:2,fly:7})
+ }
+ return out
+}
+
+function ringlets(i){
+ const out=[],r=rand(4913+i*116)
+ for(let j=0;j<10;j++){
+   const a=mix(.981,3.069,j/9)+.064*(r()-.5),q=j%2
+   const length=108+9*r()-11*q-9*sm(2.46,3.14,a)
+   const loops=TAU*(1.17+.41*r()+.17*q),phase=j*1.17+r()*.72+i*(.56+.64*sin(j*2.6))
+   const points=Array.from({length:29},(_,k)=>{
+     const t=k/28,w=sm(.025,.33,t),f=loops*(t+.16*t*t)+phase
+     const radius=(7.8+5.4*sm(.28,.87,t))*(.38+.62*w)*(1-.25*q)
+     const rad=47+(17-7*q)*w+radius*cos(f)+2.2*sin(7*t+phase)
+     const tangent=radius*sin(f)-7.3*sin(3.7*t+phase)*(1-w)
+     const emergence=!j?sm(.025,.37,t):1
+     const x=mix(50+4.2*sin(9.8*t),rad*sin(a)+tangent*cos(a),emergence)
+     const z=mix(29+5.92*sin(6.7*t),rad*cos(a)-tangent*sin(a),emergence)
+     return [i*x,32-length*t+2.6*sin(f*1.27),z]
+   })
+   const w=(9.63-2.5*q)*(.93+.17*r())
+   lock(out,r,points,{n:59,m:14,width:t=>w*sm(-.035,.21,t)*pow(max(0,1-t*t*t),.91),depth:.47+.13*r(),shade:.9+.29*r()-.23*q,children:q?2:3,fly:q?7:11,twist:i*(1.13+.52*r()),roll:r()*PI,ends:true})
+   if(!j){
+     // A thinner lock has slipped out of the set. It catches the edge light
+     // before it curls back towards the larger wave over the shoulder.
+     const loose=points.map(([x,y,z],k)=>{
+       const t=k/28,u=sm(0,.27,t)
+       return [x+i*(.2+6.9*sin(10*t+i*.8))*u,y+u*(6+3*i)*t,z+u*(4.46+3*sin(8*t+i))]
+     })
+     lock(out,rand(581*i),loose,{n:54,m:9,width:t=>2.26*sm(-.014,.18,t)*sm(1.01,.52,t),depth:.59,shade:1.18,children:2,fly:11,twist:i*1.5,roll:.7,ends:true})
+   }
+ }
+ return out.map(g=>g.translate(-46*i,-16,-7))
+}
+
+function gravity(){
+ const out=[],r=rand(821)
+ for(let i of [-1,1])for(let k=0;k<4;k++){
+   const f=sin(4.73*k+i),x=(39+4*k)*i
+   const guide=[
+     [x*.79,44,18],[x,56,22],[x*1.12,65,29],
+     [x*1.36,79,26+5*f],[x*1.32,87,20+8*f],[x*1.07,88,24+10*f],
+     [x*.97,89,37+10*f],[x*1.14,89,42+6*f],[x*1.44,88,34+10*f]
+   ]
+   lock(out,r,guide,{n:28,m:9,width:t=>(3.5+f)*sm(1,.44,t),depth:.62,shade:.9+.21*r(),children:1,fly:3})
+ }
+ return out
+}
+
+// The distant chorus keeps a light, shared skinned mesh.
+function smallLock(points,width,c,n=9){
+ const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)))
+ curve.arcLengthDivisions=n*3
+ const {normals,binormals}=curve.computeFrenetFrames(n,false)
+ const centers=curve.getSpacedPoints(n)
+ return surface(n,5,(u,v,i)=>{
+   const a=v*TAU+u*.88,s=width(u)*(.97+.048*cos(a*5))
+   return centers[i].clone().addScaledVector(normals[i],s*cos(a)).addScaledVector(binormals[i],.87*s*sin(a)).toArray()
  },(x,y,z,i)=>{
-   const v=Math.floor(i/(n+1))/m;
-   const u=(i%(n+1))/n;
+   const v=Math.floor(i/(n+1))/5,u=(i%(n+1))/n
    return C(c).multiplyScalar((.84+.17*cos(v*TAU*5+.56*sin(7.4*u))+.07*sin(v*87))*(.61+.39*sm(-103,-25,y)))
  },true)
 }
+function smallCrown(){
+ const out=[surface(20,8,(u,v)=>{
+   const a=(u-.5)*TAU,b=(2.57-1.48*sm(-.08,.9,cos(a)))*v
+   return [60.6*sin(a)*sin(b),1.7+68.37*cos(b),-2+57.6*cos(a)*sin(b)]
+ },0x965424,true)]
+ for(let i=0;i<14;i++){
+   const a=TAU*i/14,edge=2.56-1.46*sm(-.03,.91,cos(a))+.091*cos(5*a)
+   const line=Array.from({length:11},(_,j)=>{
+     const b=edge*j/10,f=a+.096*sin(b*3+.51*i*.18)+.14*(1-j/10)+.13*sin(a*3)*sm(.24,.97,j/10)
+     const end=sm(.81,1,j/10)
+     return [(60.4-10*end)*sin(f)*sin(b)-8.7*cos(b),1.4+(68.44-5*end)*cos(b),-1.2+(57.33-9*end)*cos(f)*sin(b)]
+   })
+   out.push(smallLock(line,t=>(1.13+14*pow(sin(t*edge),.73))*sm(1.01,.87,t),gold[(i*7+Math.floor(i*.61))%6],8))
+ }
+ for(let i of [-1,1])for(let v of [0,.5,1]){
+   const guide=[
+     [-10+i*3,62+v*5,23-27*v],[-9+19*i,50+13*v,43-17*v],
+     [-5+23*i,35+20*v+4*i,53-22*v],[-2+35*i,25+18*v+5*i,46-17*v],
+     [47*i,23+18*v,34-13*v],[55*i,15+13*v,21-11*v],[55*i,5+v*8,28-13*v],
+     [48*i,7+v*7,34-11*v],[50*i,13+v*5,33-7*v]
+   ]
+   out.push(smallLock(guide,t=>9.1*pow(sin(PI*t),.44)+.43,gold[v===.5?1:4]))
+ }
+ return out
+}
+function smallRinglets(i){
+ const r=rand(i*390+12),out=[]
+ for(let j=0;j<5;j++){
+   const a=mix(.925,3.14,j/4.65),depth=52+(j%2)*7.4
+   const h=91+21*r()+5.1*sin(j*3.1),twists=(1.13+.6*r())*TAU
+   const line=Array.from({length:24},(_,k)=>{
+     const u=k/23,q=sm(.04,.85,u),f=twists*u+j*.87,ring=(8.4+4.3*q)*sin(u*.5*PI+.44)
+     const rad=depth+7+ring*cos(f)+3.5*q-20*sm(.19,0,u)
+     const lateral=ring*sin(f)
+     return [i*(rad*sin(a)+lateral*cos(a)-46),(j%2)*5+5-h*u+2.7*sin(1.31*f)+8*sm(.19,0,u),rad*cos(a)-lateral*sin(a)-7]
+   })
+   out.push(smallLock(line,t=>(10.3*pow(max(0,1-t*t*t),.64)+.34)*sm(-.01,.115,t),gold[(j*5+2)%7],13))
+ }
+ return out
+}
+
 export function hairRig(head,A,low){
- const q=low?'c':'h',curls=[],bowRig=[];
- const spill=group(head,0,0,0,'Loose strands in reverse gravity');
- if(!low)mesh(spill,A.hair,'Gravity curls',()=>{
-   let parts=[];
-   for(let i of [-1,1])for(let k=0;k<4;k++){
-     const f=Math.sin(4.73*k+i),x=(39+4*k)*i;
-     const guide=[
-       [x*.79,44,18],[x,56,22],[x*1.12,65,29],
-       [x*1.36,79,26+5*f],[x*1.32,87,20+8*f],[x*1.07,88,24+10*f],
-       [x*.97,89,37+10*f],[x*1.14,89,42+6*f],[x*1.44,88,34+10*f]
-     ];
-     parts.push(strand(guide,t=>(3.5+f)*sm(1,.44,t),gold[k+1],31,false));
-     parts.push(strand(guide.map(([x,y,z],j)=>[x,y+.1,z+2.1*cos(j)]),t=>.3*sm(1,.38,t),gold[k+3],29,false,true))
-   }
-   return parts
- });
- mesh(head,A.hair,q+'coiffure',()=>{
-   const parts=[surface(low?20:64,low?8:29,(u,v)=>{
-      let a=(u-.5)*TAU,b=(2.57-1.48*sm(-.08,.9,cos(a)))*v;
-      return [60.6*sin(a)*sin(b),1.7+68.37*cos(b),-2+57.6*cos(a)*sin(b)]
-   },0x965424,true)];
-   let N=low?14:33,rng=rand(470);
-   for(let i=0;i<N;i++){
-     let a=TAU*i/N,bend=.13*sin(a*3.0),edge=2.56-1.46*sm(-.03,.91,cos(a))+.091*cos(5*a);
-     let line=Array.from({length:11},(_,j)=>{
-       const b=edge*j/10,f=a+.096*sin(b*3+.51*i*.18)+.14*(1-j/10)+bend*sm(.24,.97,j/10);
-       let end=sm(.81,1,j/10);
-       return [(60.4-10*end)*sin(f)*sin(b)-8.7*cos(b),1.4+(68.44-5*end)*cos(b),-1.2+(57.33-9*end)*cos(f)*sin(b)]
-     });
-     parts.push(strand(line,t=>(1.13+(low?14:6.77)*pow(sin(t*edge),.73))*sm(1.01,.87,t),gold[(i*7+Math.floor(i*.61))%6],25,low));
-     if(!low)for(let l=0;l<4;l++){
-       let rnd=rng(),f=rng()*TAU;
-       let fine=line.map(([x,y,z],j)=>{
-         const arc=sin(j*PI/10),h=(.067+.069*rnd+.017*sin(j+f))*arc;
-         const tangent=arc*(l-1.5)*1.74;
-         return [x*(1+h)+tangent*cos(a),y*(1+h)+.62*sin(f+j),z*(1+h)-tangent*sin(a)]
-       });
-       parts.push(strand(fine,t=>.13*pow(sin(PI*t),.48),gold[(l+i*2)%6],20,false,true))
-     }
-   }
-   if(!low){
-     for(let j=0;j<6;j++){
-       const v=j/5;
-       const fringe=[
-         [-15,57+v*2,34],[-12,49+7*v,44],[-5,42+6*v,50],
-         [3,33+7*v,54],[13,30+5*v,52],[21,31+4*v,47],[30,39+3*v,41]
-       ];
-       parts.push(strand(fringe,t=>(1.7+2.2*sin(t*PI))*sm(1,.83,t),gold[[4,2,3,5,2,4][j]],27,false));
-       for(let k=0;k<3;k++)parts.push(strand(fringe.map(([x,y,z],i)=>[x-.4,y+.47*k,z+2.8+.52*k]),t=>.18*sin(PI*t),gold[k+2],24,false,true))
-     }
-   }
-   for(let i of [-1,1]){
-     let N=low?3:7;
-     for(let j=0;j<N;j++){
-       let v=j/(N-1),x=i*.45;
-       let guide=[
-         [-10+i*3,62+v*5,23-27*v],
-         [-9+19*i,50+13*v,43-17*v],
-         [-5+23*i,35+20*v+4*i,53-22*v],
-         [-2+35*i,25+18*v+5*i,46-17*v],
-         [47*i,23+18*v,34-13*v],
-         [55*i,15+13*v,21-11*v],
-         [55*i,5+v*8,28-13*v],
-         [48*i,7+v*7,34-11*v],
-         [50*i,13+v*5,33-7*v]
-       ];
-       parts.push(strand(guide,u=>(low?9.1:6.4)*pow(sin(PI*u),.44)+.43,gold[(j*3+4)%6],37,low));
-       if(!low)for(let k=0;k<3;k++){
-         parts.push(strand(guide.map(([x,y,z],i)=>[x,y+.67*k+4.6*cos(i*.7),z+4.31+k*.62]),t=>.22*sin(PI*t),gold[k+2],26,low,true))
-       }
-     }
-   }
-   return parts
- });
+ const q=low?'c':'h',curls=[],mat=low?A.skin:hairMaterial()
+ const spill=group(head,0,0,0,'Loose strands in reverse gravity')
+ if(!low)mesh(spill,mat,'Gravity curls',gravity)
+ mesh(head,mat,q+'coiffure',low?smallCrown:crown)
  for(let i of [-1,1]){
-   const anchor=group(head,i*46,16,7,'Ringlet roots'),r=rand(i*390+12);
-   curls.push({i,anchor});
-   mesh(anchor,A.hair,q+'ringlets'+i,()=>{
-     let out=[],N=low?5:11;
-     for(let j=0;j<N;j++){
-       const a=mix(.925,3.14,j/(N-.35)),depth=52+(j%2)*7.4;
-       let h=91+21*r()+5.1*sin(j*3.1),twists=(1.13+.6*r())*TAU,phase=j*.87;
-       const line=(u,b,k)=>{
-         let q=sm(.04,.85,u),f=twists*u+phase,ring=(8.4+4.3*q)*sin(u*.5*PI+.44);
-         let rad=depth+7+ring*cos(f)+3.5*q+b*cos(k+.98*f)-20*sm(.19,0,u);
-         let lateral=ring*sin(f)+b*sin(k+.98*f);
-         return [i*(rad*sin(a)+lateral*cos(a)-46),
-           (j%2)*5+5-h*u+2.7*sin(1.31*f)+8*sm(.19,0,u),rad*cos(a)-lateral*sin(a)-7]
-       };
-       let main=Array.from({length:24},(_,k)=>line(k/23,0,0));
-       let width=t=>((low?10.3:7.36)*pow(max(0,1-t*t*t),.64)+.34)*sm(-.01,.115,t);
-       out.push(strand(main,width,gold[(j*5+2)%7],53,low));
-       if(!low)for(let k=0;k<11;k++){
-         let f=TAU*k/11,d=(k==0?1.36:.82+.24*r()),taper=.124+.285*r();
-         let fine=Array.from({length:24},(_,l)=>line(l/23,width(l/23)*d+1.08+.56*sin(l*.74+f),f+.32*sin(l*.51+j)));
-         out.push(strand(fine,t=>taper*(1-t*t),k===0?0xffdc9e:gold[(k*5+j+1)%6],43,low,true))
-       }
-     }
-     return out
-   });
-   const clip=group(head,54*i,30,35,'Velvet ribbon');clip.rotation.set(0,i*.58,-.28*i);
-   mesh(clip,A.silk,q+'bow',()=>bow(19,low));bowRig.push(clip)
+   const anchor=group(head,i*46,16,7,'Ringlet roots')
+   curls.push({i,anchor})
+   mesh(anchor,mat,q+'ringlets'+i,()=>low?smallRinglets(i):ringlets(i))
+   const clip=group(head,54*i,30,low?35:37,'Velvet ribbon');clip.rotation.set(0,i*.58,-.28*i);
+   mesh(clip,A.silk,q+'bow',()=>bow(19,low))
    if(!low)mesh(clip,A.brass,'Seed-pearl bow pin',()=>{
      const p=[ell(0,0,3,3.7,4.33,.84,0xbf8b4e,14),ell(0,0,3.69,2.33,2.93,1.16,0x63131f,15)];
      for(let j=0;j<13;j++){
@@ -1515,7 +1583,7 @@ export function hairRig(head,A,low){
  return {curls,pose(s){
    spill.visible=s.crawl>.02;
    if(spill.visible){
-         spill.scale.y=(.958-.035*s.walk)*s.crawl;
+     spill.scale.y=(.958-.035*s.walk)*s.crawl;
      spill.rotation.y=.115*s.walk*sin(s.stride)
    }
    for(const {i,anchor} of curls){
@@ -1701,11 +1769,11 @@ function eyeAssembly(head,A,sign,low){
        return [R*cos(a)*sin(p),R*sin(a)*sin(p),R*cos(p)]
      },(x,y,z)=>C(0xeee1ca).multiplyScalar(.85-.29*sm(1,9,y)-.27*sm(7.2,12.37,abs(x))),true)
    });
-   mesh(ball,A.iris,'iris',()=>surface(72,22,(u,v)=>{
+   mesh(ball,A.iris,'iris',()=>surface(96,28,(u,v)=>{
      let a=u*TAU,r=v*7.42;
      return [r*cos(a),r*sin(a),10.62+1.61*v*v-.89*sm(.49,.43,v)]
    },0xffffff,true));
-   mesh(ball,A.glass,'dome',()=>surface(44,18,(u,v)=>{
+   mesh(ball,A.glass,'dome',()=>surface(88,34,(u,v)=>{
      let a=u*TAU,p=v*1.12;
      return [14.13*cos(a)*sin(p),14.13*sin(a)*sin(p),14.14*cos(p)+.71*exp(-sq(p/.36))]
    },0x000000,true)).castShadow=false;
@@ -1717,17 +1785,17 @@ function eyeAssembly(head,A,sign,low){
  mesh(lid,A.lid,q+'eyelid'+sign,()=>surface(low?13:36,low?8:28,contour,
    (x,y,z)=>C(0xe6c4a5).lerp(C(0x744545),sm(5,-3,y)*.81).multiplyScalar((low?.52:1)*(1-.25*sm(5,12,abs(x))))));
  mesh(lid,A.inner,q+'lashes'+sign,()=>{
-   const N=low?0:44,rr=rand(sign*793+91),parts=[pipe(Array.from({length:19},(_,i)=>contour(.01+.98*i/18,0)),t=>.23+.34*sin(t*PI),0x241413,low?9:24,low?3:6)];
+   const N=low?0:54,rr=rand(sign*793+91),parts=[pipe(Array.from({length:19},(_,i)=>contour(.01+.98*i/18,0)),t=>.23+.34*sin(t*PI),0x241413,low?9:24,low?3:6)];
    for(let i=0;i<N;i++){
-     let u=(i+.34+.32*rr())/N,[x,y,z]=contour(u,0),k=sign*(u-.5)+.5,g=(2.47+k*2.63)*(.62+.38*rr());
-     let f=(x*.125+sign*.83+.34*sin(i*.41)+.37*rr()),s=(.52+1.48*k)*(.48+.7*rr());
-     parts.push(pipe([[x,y,z],[x+f*.41,y-.42,z+g*.45],[x+f,y+s,z+g]],t=>(.143+.065*k)*pow(1-t,.61),i%3?0x2d1712:0x432619,7,4))
+     let u=(i+.26+.34*rr()+.19*sin(i*2.094))/N,[x,y,z]=contour(u,0),k=sign*(u-.5)+.5,g=(2.43+k*2.73)*(.64+.36*rr());
+     let f=(x*.105+sign*.83+.34*sin(i*.41)+.37*rr())-.31*sin(i*2.094),s=(.48+2.16*k)*(.48+.7*rr());
+     parts.push(pipe([[x,y,z-.09],[x+f*.31,y-.18,z+g*.44],[x+f*.72,y+.22*s,z+g*.83],[x+f,y+s,z+g]],t=>(.168+.068*k)*pow(1-t,.81),i%3?0x351e1a:0x533325,9,5))
    }
    return parts
  });
  const detail=mesh(head,A.inner,q+'brow'+sign,()=>{
      let out=[];
-     for(let i=0;i<(low?1:4);i++){
+     for(let i=0;i<(low?1:0);i++){
        let line=t=>{
          let x=sign*(9.7+t*(25.41+.3*i)),y=9.62+4.62*sin(.19+t*2.77)-t*3.34+sign*.89+(i-1.5)*.46*(1-t*.58);
          let a=Math.asin(x/spline(profile,y)[0]);let p=xyz(a,y);p[2]+=low?.67:.096;return p;
@@ -1962,23 +2030,6 @@ const glaze = {
       float streak=pow(1.-abs(dot(weave,normalize(vViewPosition))),8.);
       outgoingLight+=streak*(totalDiffuse+totalSpecular)*vec3(.69,.47,.32);`
   ],
-  hair:['',
-    String.raw`float stream=fineUV.y+.003*sin(fineUV.x*27.+fineUV.y*17.)+.012*cos(fineUV.x*5.);
-      float hairAA=1.-smoothstep(.005,.041,fwidth(stream));
-      float fiber=enamelNoise(vec2(stream*93.,fineUV.x*6.));
-      float filaments=enamelNoise(vec2(stream*286.,fineUV.x*4.));
-      float ribbon=enamelNoise(vec2(stream*28.7,fineUV.x*4.14));
-      float tangle=mix(.5,.42*fiber+.58*filaments,hairAA);
-      diffuseColor.rgb*=.4+.61*tangle+.44*ribbon;
-      diffuseColor.rgb+=vec3(.046,.033,.017)*smoothstep(.64,.96,tangle);
-      roughnessFactor=.33+.23*tangle+.1*ribbon;
-      normal=normalize(normal+vec3(dFdx(tangle),dFdy(tangle),0.)*.182);`,
-    String.raw`float backlit=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
-      vec3 strand=normalize(dFdx(vViewPosition)*dFdy(fineUV.y)-dFdy(vViewPosition)*dFdx(fineUV.y)+vec3(1.e-9));
-      float comb=pow(1.-min(1.,abs(dot(strand,normalize(vViewPosition)))),7.);
-      outgoingLight+=vec3(.68,.41,.19)*(backlit*(.38*length(totalDiffuse)+.06*practicals.z)
-        +comb*length(totalSpecular)*(.23+tangle*.42));`
-  ],
   lace:['',
     String.raw`vec2 warp=finePos.xy+.41*finePos.z;
       float twist=enamelNoise(warp*vec2(3.6,1.8));
@@ -1994,17 +2045,30 @@ const glaze = {
       float line=enamelNoise(vec2(t*6.5,r*7.));
       float limbus=1.-smoothstep(.74,.971,r);
       vec3 pigment=mix(vec3(.001,.006,.025),vec3(.074,.198,.352),f*.42+line*.54);
-      float core=.486+.036*(f-.5)+.018*(line-.5);
+      float core=.472+.016*(f-.5)+.016*(line-.5);
+      float tendril=enamelNoise(vec2(t*1.2+2.2*sin(r*8.+.22*t),r*8.));
+      float corona=1.-smoothstep(.012,.12,abs(r-.552-.092*tendril));
+      float fibers=pow(enamelNoise(vec2(4.92*t+f*2.3,r*2.35)),2.);
+      pigment*=vec3(.84,1.02,1.02)*(.73+fibers*1.38);
+      pigment+=vec3(.042,.108,.107)*tendril+vec3(.28,.123,.035)*(.24+.76*line)*corona;
       pigment=mix(pigment,vec3(.15,.17,.13),.56*(1.-smoothstep(.47,.66,r)));
       pigment+=vec3(.054,.076,.114)*exp(-pow(13.*abs(r-.78+.06*f),2.))*line;
       diffuseColor.rgb=mix(vec3(.0005,.0009,.0015),pigment,smoothstep(core-.02,core+.012,r)*limbus);
-      diffuseColor.rgb*=(1.-.98*practicals.w)*(.38+1.06*(1.-smoothstep(-.76,.52,p.y)));`,
+      diffuseColor.rgb*=(1.-.98*practicals.w)*(.40+1.24*(1.-smoothstep(-.76,.52,p.y)));`,
     'outgoingLight*=1.-.9998*practicals.w;'
   ],
   cornea:['','',
     String.raw`vec3 wNormal=inverseTransformDirection(normal,viewMatrix);
       vec3 mirror=reflect(normalize(eyeWorld-cameraPosition),wNormal);
-      vec3 spots=.71*eyeHighlights(eyeWorld,mirror);
+      vec3 spots=.88*eyeHighlights(eyeWorld,mirror);
+      // Reflected softbox from the moonlit window and two pinpoints of the garland.
+      vec3 viewN=normal;
+      vec2 aperture=viewN.xy+vec2(.235,-.204);
+      float blink=smoothstep(1.48,4.2,finePos.z)*(1.-smoothstep(5.9,9.,length(finePos.xy)));
+      float dust=exp(-dot(aperture,aperture)*92.);
+      vec2 second=aperture-vec2(.094,-.047);
+      float sharp=exp(-dot(aperture,aperture)*1890.)+.51*exp(-dot(second,second)*3900.);
+      spots+=blink*practicals.z*(vec3(.085,.113,.15)*dust+vec3(1.13,1.045,.91)*sharp);
       vec3 flame=normalize(vec3(-1.87,.38,-3.52)-eyeWorld);
       float fleck=length(mirror-flame);
       float bounced=length(finePos.xy-vec2(1.3,-.22)-flame.xy*1.6);
@@ -2024,7 +2088,10 @@ glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  float arch=9.62+4.62*sin(.19+brush*2.77)-brush*3.34+sign(finePos.x)*.89;
  float falloff=abs(finePos.y-arch)/(1.12-.46*clamp(brush,.0,1.));
  float mark=(1.-smoothstep(.58,1.19,falloff))*smoothstep(.0,.12,brush)*(1.-smoothstep(.72,1.,brush));
- float ink=.79+.21*enamelNoise(vec2(finePos.x*.43,falloff*6.));
+ float nib=(finePos.y-arch)*2.55-.19*sin(brush*16.)-.51*brush;
+ float hairInk=1.-smoothstep(.1,.22+min(.26,.5*fwidth(nib)),abs(fract(nib)-.5));
+ float ink=.76+.14*enamelNoise(vec2(finePos.x*.43,falloff*6.))+.14*hairInk;
+ mark=mix(mark,smoothstep(-.04,.16,brush)*(1.-smoothstep(.64,1.1,brush))*(1.-smoothstep(.81,1.46,falloff)),hairInk*.63);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.139,.046,.023),mark*ink*step(24.,finePos.z));
  vec2 face=vec2(abs(finePos.x),finePos.y);
  float paintedFace=smoothstep(21.,35.,finePos.z);
@@ -2037,13 +2104,34 @@ glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  diffuseColor.rgb*=1.-vec3(.16,.25,.32)*blueVeil-vec3(.469,.51,.455)*lidShadow-eyeFold;
  float cheek=length((face-vec2(29.,-20.))/vec2(10.,8.7));
  float dapple=enamelNoise(finePos.xy*.66)+.5*enamelNoise(finePos.xy*3.7);
- diffuseColor.rgb*=1.-.11*dapple*exp(-cheek*cheek)*vec3(.12,1.,.81);
+ diffuseColor.rgb*=1.-.14*dapple*exp(-cheek*cheek)*vec3(.12,1.,.81);
+ // Sparse hand-spattered umber under the top glaze, strongest over the blush.
+ vec2 dabs=finePos.xy*vec2(.34,.41);
+ vec2 cell=floor(dabs);
+ vec2 offset=fract(dabs)-.2-.6*vec2(enamelHash(cell),enamelHash(cell+21.));
+ float spot=length(offset);
+ float flecks=(1.-smoothstep(.024,.118+.37*fwidth(spot),spot))*smoothstep(.47,.84,enamelHash(cell+9.));
+ float rouge=exp(-pow(length((face-vec2(22.,-17.65))/vec2(15.,4.22)),2.))*paintedFace;
+ diffuseColor.rgb*=1.-rouge*flecks*vec3(.21,.37,.46);
+ float eyelidLine=exp(-pow(27.*abs(socket-1.035),2.))*paintedFace;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.097,.064),.235*eyelidLine);
+ roughnessFactor-=.09*eyelidLine;
  float irisStain=exp(-pow(length((face-vec2(24.,-13.6))/vec2(11.,2.8)),2.));
  diffuseColor.rgb*=1.-irisStain*vec3(.14,.17,.084)*paintedFace;
  float corner=length((face-vec2(14.35,-30.+finePos.x*.07))/vec2(2.5,1.48));
  diffuseColor.rgb*=1.-exp(-corner*corner)*.52*paintedFace;
  float paintLips=(1.-smoothstep(.61,1.,length((face-vec2(0.,-34.45))/vec2(14.,4.8))))*paintedFace;
- roughnessFactor-=paintLips*.11;
+ float cupid=-34.37+.65*cos(face.x*.63)*exp(-pow(face.x/4.9,2.))+
+ (3.66+.078*finePos.x)*pow(face.x/13.7,2.)*exp(.85-.82*pow(face.x/13.7,2.));
+ float lipY=face.y-cupid;
+ float rimY=lipY>0.?2.65+1.24*exp(-pow(abs(face.x-3.)*.5,2.)):4.09;
+ float shape=length(vec2(face.x/13.6,lipY/rimY));
+ float rougeLip=(1.-smoothstep(.84,1.04,shape+.037*(dapple-.7)))*paintedFace;
+ float polish=smoothstep(.23,1.69,abs(lipY))*rougeLip;
+ vec3 dye=mix(vec3(.31,.019,.031),vec3(.172,.009,.022),smoothstep(-.42,.24,lipY));
+ diffuseColor.rgb=mix(diffuseColor.rgb,dye*(.91+.094*dapple),.83*polish);
+ diffuseColor.rgb*=1.-.52*exp(-pow(abs(lipY)*2.1,2.))*rougeLip;
+ roughnessFactor=clamp(roughnessFactor-.151*polish,.125,.68);
  diffuseColor.rgb*=1.-paintLips*(.068+.08*enamelNoise(finePos.xy*vec2(5.,.74)));
  vec2 edgeMM=min(fineUV,1.-fineUV)*vec2(14.,34.);
  float dist=min(edgeMM.x,edgeMM.y);
@@ -2099,7 +2187,6 @@ const hero={
   skin:satin('porcelain',{roughness:.36,clearcoat:.37,clearcoatRoughness:.23,ior:1.39}),
   plates:satin('plates',{roughness:.37,clearcoat:.4,clearcoatRoughness:.235,ior:1.39}),
   lid:satin('lids',{roughness:.43,clearcoat:.23,clearcoatRoughness:.29,ior:1.39}),
-  hair:satin('hair',{roughness:.46,sheen:.24,sheenColor:0xdaa04a,side:T.DoubleSide}),
   velvet:satin('velvet',{roughness:.84,sheen:.64,sheenColor:0xb93143,sheenRoughness:.68,side:T.DoubleSide}),
   silk:satin('silk',{roughness:.31,side:T.DoubleSide}),
   lace:satin('lace',{roughness:.74,side:T.DoubleSide}),
@@ -2423,6 +2510,42 @@ export function teddy(root,A){
  });
  mesh(p,A.silk,'bearTie',()=>bow(10,false,0x304937).map(g=>g.translate(0,35,20)));
  return bear
+}
+````
+
+## src/dollVoice.js
+
+````js
+// Source offsets and story time stay paired, including the hold before Nine.
+// Sampled from the cut master every 25 ms. Only the motion envelope is in JS.
+const response = '00000000000000000000000000000000000000000003133c81badfeddec5b8b198611f0e1a2a498ead905c45433627306babcbcfc2af9c835b2e1e1f19080100000000000000000000000000000e3a94e1f1dab9a5a3acc2d7dbc9ae9ea5ac96653c393d3f6bc5efe4caaf99959b9a9290919aaabfced9e5f2f5e9d9c7af906d4824090000000000000000000000000000000000000000071e5087b2d5e7e1caad98897a76859cafb6b0a8aeb8a262190000000a296db1e0f9fffcf7efe6cbaeb1cddbbd78240200000a2457787f7f81888b8a888684817f7c7b7e807b746e66513012030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040b1821262b31332c2328497fb5d3dee3ddc9af98866f57443528160d1936351c0b0508141e1f1e1b160e060200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a26608ba3b4b6ab9b806a697574592f111c56a0c08d3811245d9bbdc8d0cdc5c6c3b598765b47321a06144297af9f998e8c929894878080807c736e6e6b635f574c3e2f2315060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020e306eaed8ebeee7d4b79a806950331a0d0601000000000000000000000000000000000000000000000000000000000c3483beb2856c6968635a4b3f36312f30302c271e1615161b0b0000000000000000000000000000000000000000000000000000000000000000000000041e50919597a9b2b6b8ae937e75726e625a4c34251b110500000000000000000000000000000000000000000000000000000000030f2c5784abbfcbc4c7cdcdcac3c0b8b3b0b0b4b4a88e756357452b140500000000000000000000000000000000000000000000000207142a569ccbd8ddd8cabbb3afa9a5a09483755d3c271c1109020001050d1412080100000000000000000000000000000000000000000000030e2a507b9cafc4d0d1c3b8bebba47f5021060000000000091f4551423b36323438362309000000000000000000000000000000000000020d2851758ea5b2a7929ec0d2d0b4794d4c5c686b65594d40301a080100000000000000000000000000000000000000000000000000000001030502000000000b3079b0a98f847d7974675544372b1c11090200000000000000113a7a762b0500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020f2d5a7e92999a9da6b2bdc1beb7aa92795f4b3b312a22190c0300000000010201000000000000000000000000000000000000000000000000000000'.match(/../g).map(n => parseInt(n,16)/255)
+export const lines=[
+ // story time, source offset, duration, gain, reflected send
+ [83.146,0,5.95,1.14,.078],
+ [135.185,6.65,1.78,1.57,.16],
+ [139.182,9.15,2.14,1.58,.125],
+ [143.726,11.98,11.15,1.55,.133],
+ [155.72,23.86,1.36,1.65,.064]
+]
+export const counts=[143.91,145.15,146.53,147.95,149.27,150.71,152.09,153.69,155.9]
+export const found=216.778
+export const unison=218.016
+export function jawMotion(t){
+ for(const [at,offset,span] of lines){
+   if(t<at-.03)break
+   if(t>=at+span)continue
+   const frame=(offset+t-at+.028)*40
+   const a=Math.floor(frame), f=frame-a
+   const y=(response[a]||0)*(1-f)+(response[a+1]||0)*f
+   // The stiff lower lip hinges only a little before each breath.
+   return Math.min(.71,.68*Math.pow(y, .79))
+ }
+ return 0
+}
+export function groupJaw(t,i){
+ const pulse=(a,b,c,d)=>Math.max(0,Math.min(1,(t-a)/(b-a),(d-t)/(d-c)))
+ const at=found+.032*(i%9)
+ return .36*pulse(at-.04,at+.04,at+.157,at+.244)+.58*pulse(at+.222,at+.355,at+.499,at+.636)+.41*pulse(unison-.06,unison+.056,unison+.41,unison+.795)
 }
 ````
 
@@ -2857,6 +2980,206 @@ export const locked={fingers:[[-.055,.65,1.05,.55],[.13,.57,.9,.43],[.14,.73,1.0
  thumb:[-43,-33,-54,-49,-56,-82,-36.8,-78.8,-105.7,-.88,-.33,.34],twist:.49}
 ````
 
+## src/hairLight.glsl
+
+````glsl
+// Longitudinal specular response of the woven mohair wig. Evaluate
+// both the clean surface reflection and a displaced amber lobe under
+// each actual lamp, after Three has applied its cone and shadow map.
+vec3 directionOfHair;
+float sheenOfHair,tiltOfHair;
+void directHair(const in IncidentLight lamp,const in vec3 point,const in vec3 N,
+                const in vec3 V,const in vec3 coat,const in PhysicalMaterial mat,
+                inout ReflectedLight sum){
+ vec3 H=normalize(lamp.direction+V);
+ float nl=max(dot(N,lamp.direction),0.);
+ float nh=max(dot(N,H),0.);
+ float longitudinal=dot(directionOfHair,H)+tiltOfHair;
+ float a=longitudinal-.057*nh;
+ float b=longitudinal+.161*nh;
+ vec3 gloss=vec3(.14,.124,.093)*exp2(-136.*a*a)
+           +vec3(.078,.055,.029)*exp2(-32.*b*b);
+ sum.directDiffuse+=lamp.color*(.026+.974*nl)*BRDF_Lambert(mat.diffuseColor);
+ sum.directSpecular+=lamp.color*gloss*(nl*sheenOfHair*(.36+.64*nh));
+}
+#undef RE_Direct
+#define RE_Direct directHair
+````
+
+## src/hairLocks.js
+
+````js
+import * as T from 'three'
+import {V,C,surface,mix,sm,sin,cos,pow,PI,TAU,min,max,abs} from './dollForm.js'
+
+// The darker foundation sits under the parted locks and inside the curls.
+export function foundation(){
+ const cap=surface(57,22,(u,v)=>{
+   const a=(u-.5)*TAU,b=(2.53-1.61*sm(.11,.87,cos(a)))*v
+   return [59.9*sin(a)*sin(b),2.3+66.81*cos(b),-2+56.86*cos(a)*sin(b)]
+ },0x7f4827,true)
+ const {position,uv}=cap.attributes,comb=new Float32Array(position.count*3)
+ for(let k=0;k<position.count;k++){
+   const a=TAU*(uv.getX(k)-.5)
+   const b=(2.53-1.61*sm(.11,.87,cos(a)))*uv.getY(k)
+   V(sin(a)*cos(b),-sin(b),cos(a)*cos(b)).toArray(comb,3*k)
+   uv.setX(k,uv.getX(k)*7)
+ }
+ cap.setAttribute('comb',new T.BufferAttribute(comb,3))
+ return cap
+}
+
+// Keep every filament on the same transported frame as the parent lock.
+// The crown follows the scalp. Free curls turn with the curling iron.
+export function lock(out,r,points,{width,depth,n=38,m=14,scalp=false,twist=0,shade=1,children=2,fly=6,roll=0,ends=false}){
+ const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)))
+ curve.arcLengthDivisions=3*n
+ const path=curve.getSpacedPoints(n),normal=[],across=[],size=[]
+ const seed=TAU*r(),base=C(0xd39f5c).lerp(C(0x9f6035),r()*.85).multiplyScalar(shade)
+ for(let i=0;i<=n;i++){
+   const t=i/n,p=path[i],tangent=path[min(n,i+1)].clone().sub(path[max(0,i-1)]).normalize()
+   let up=!i||scalp?p.clone().multiply(V(1,.78,1)):normal[i-1].clone()
+   if(abs(up.normalize().dot(tangent))>.998)up.set(.5,.6,-.4)
+   const spread=up.cross(tangent).normalize()
+   up=V().crossVectors(tangent,spread)
+   const turn=scalp?.11*sin(t*6+seed):i?twist/n:roll
+   normal.push(up.applyAxisAngle(tangent,turn))
+   across.push(spread.applyAxisAngle(tangent,turn))
+   size.push(max(.005,width(t))*(.99+.066*sin(8*t+seed)+.054*sin(17*t+seed)))
+ }
+
+ function layer(j){
+   const core=!j,hair=j>children,rows=hair?1:core?m:6
+   const phase=TAU*r(),flip=j%2?-1:1
+   const angle=hair?TAU*(scalp?.02+.46*r():r()):PI*.5+flip*(.41+.84*r())+(j===3?PI:0)
+   const scale=core?1:hair?.041+.09*r():.19+.14*r()
+   const hue=base.clone().multiplyScalar(core?1:hair?.45+1.28*r():.66+.66*r())
+   const shade=core?.32:.19,fineOffset=r(),lon=r(),gleam=r()
+   const span=core?1:hair?.81+.19*r():.929+.071*r()
+   const step=core?n:max(12,Math.round(n*(hair?.78:.87)))
+   const centers=[],axisA=[],axisB=[],high=[],wide=[],vec=[]
+   for(let i=0;i<=step;i++){
+     const t=i/step,c=t*span*n,k=min(n-1,Math.floor(c)),mixAt=list=>list[k].clone().lerp(list[k+1],c-k)
+     const w=mix(size[k],size[k+1],c-k)
+     const f=angle+.38*sin(t*8+phase)+.12*cos(t*14+phase)
+     const point=mixAt(path),a=mixAt(across),b=mixAt(normal)
+     let width=w,thick=w*depth
+     if(!core){
+       const taper=sm(0,.21,t)*sm(1,.78,t),flare=ends?sm(.73,.96,t):0
+       const e=hair?.88+.18*sin(9*t+phase)+.13*riser(t,phase):.95+.12*sin(11*t+phase)
+       const gap=(hair?(.88+2.22*gleam)*taper:ends?.89*taper:0)+flare*(1.48+gleam*3.41)
+       point.addScaledVector(a,cos(f)*(e*w+gap)).addScaledVector(b,sin(f)*(e*thick+gap))
+       width=hair?scale*pow(sin(t*PI),.54):scale*w*(.95+.21*cos(t*11+phase))*sm(1,.86,t)
+       thick=hair?0:width*.51
+     }
+     centers.push(point);wide.push(width);high.push(thick)
+     axisA.push(a);axisB.push(b)
+   }
+   for(let i=0;i<=step;i++){
+     vec.push(centers[min(step,i+1)].clone().sub(centers[max(0,i-1)]).normalize())
+   }
+   const g=surface(step,rows,(t,v,i)=>{
+     const a=TAU*v+.16*cos(t*7+phase)+.08*sin(t*13+phase)
+     const relief=1+.047*sin(a*3+phase+t*2)+.039*cos(a*5-t*3)
+     return centers[i].clone()
+       .addScaledVector(axisA[i],wide[i]*(hair?2*v-1:cos(a)*relief))
+       .addScaledVector(axisB[i],high[i]*sin(a)*relief).toArray()
+   },(x,y,z,k)=>{
+     const t=(k%(step+1))/step,v=Math.floor(k/(step+1))/rows
+     const a=v*TAU
+     const pigment=hair?1:1+.057*sin(a*3+phase+1.5*t)+.043*sin(a*5-2.1*t)
+     const root=.33+.67*sm(0,.27,t),end=.96+.17*sm(.49,1,t)
+     const shadow=scalp?1-shade*(.5-.5*sin(a)):.79+.21*sm(-86,-26,y)
+     return hue.clone().multiplyScalar(pigment*root*end*shadow)
+   },!hair)
+   const {uv,normal:ns}=g.attributes,comb=new Float32Array(3*uv.count)
+   for(let i=0;i<=step;i++){
+     const last=i+(step+1)*rows
+     const mean=hair?axisB[i]:V().fromBufferAttribute(ns,i).add(V().fromBufferAttribute(ns,last)).normalize()
+     ns.setXYZ(i,mean.x,mean.y,mean.z);ns.setXYZ(last,mean.x,mean.y,mean.z)
+     for(let k=i;k<=last;k+=step+1){
+       const t=i/step,v=uv.getY(k)
+       uv.setXY(k,fineOffset+v*(hair?.003:1)+.009*cos(phase+5*t),lon+t*.88)
+       vec[i].toArray(comb,k*3)
+     }
+   }
+   g.setAttribute('comb',new T.BufferAttribute(comb,3))
+   out.push(g)
+ }
+ for(let j=0;j<=children+fly;j++)layer(j)
+}
+const riser=(t,phase)=>cos(19*t+phase)*sin(t*PI)
+````
+
+## src/hairMaterial.js
+
+````js
+import * as T from 'three'
+import {rand,sat,TAU,sin,mix} from './dollForm.js'
+import brdf from './hairLight.glsl'
+
+// Two overlapping flows share one periodic pigment / cuticle / tilt field.
+// Its mip levels integrate the fibres as the curl recedes from the camera.
+function fibres(){
+ const W=1024,H=64,pixels=new Uint8Array(W*H*4),r=rand(1933)
+ function field(n){
+   const f=Array.from({length:n},()=>r()-.5)
+   return u=>{
+     const x=(u+2)*n,i=Math.floor(x),k=x-i
+     return mix(f[i%n],f[(i+1)%n],k*k*(3-2*k))
+   }
+ }
+ const body=field(11),lock=field(72),tips=field(227),fine=field(457),cuticle=field(317),tilt=field(122)
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const t=j/H*TAU,v=i/W,k=(i+j*W)*4
+   const w=v+.0047*sin(t+v*TAU*5)+.0021*sin(2*t-v*TAU*21)
+   const u=w+.0029*sin(v*TAU*7+3*t)+.0019*sin(5*t+TAU*v*11)
+   const a=lock(w),b=tips(u),c=fine(w)
+   pixels[k]=255*sat(.5+.091*body(v)+.14*a+.59*b+.72*c)
+   pixels[k+1]=255*sat(.5+.62*cuticle(u)+.27*c+.25*b)
+   pixels[k+2]=255*sat(.5+.78*tilt(w)+.28*a+.18*b)
+   pixels[k+3]=255*sat(.5+.48*a+.72*c)
+ }
+ const tex=new T.DataTexture(pixels,W,H)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.generateMipmaps=true;tex.minFilter=T.LinearMipMapLinearFilter
+ tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ return tex
+}
+
+let wig
+export function hairMaterial(){
+ if(wig)return wig
+ wig=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.61})
+ wig.name='Eleanor / hair'
+ wig.customProgramCacheKey=()=>'Eleanor fibres'
+ const map=fibres()
+ wig.onBeforeCompile=s=>{
+   s.uniforms.fibreMap={value:map}
+   const vary='varying vec3 vComb; varying vec2 vLay;\n'
+   s.vertexShader=vary+'attribute vec3 comb;\n'+s.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nvComb=normalize(normalMatrix*comb); vLay=uv;')
+   s.fragmentShader=vary+'uniform sampler2D fibreMap;\n'+s.fragmentShader
+     .replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+brdf)
+     .replace('#include <normal_fragment_maps>',String.raw`
+       #include <normal_fragment_maps>
+       vec4 fibre=texture2D(fibreMap,vLay);
+       vec4 crossing=texture2D(fibreMap,vec2(vLay.x+.041*sin(vLay.y*7.+sin(vLay.x*6.28318)),.27+vLay.y));
+       directionOfHair=normalize(vComb);
+       float density=mix(fibre.r,crossing.r,.47)-.5;
+       diffuseColor.rgb*=vec3(1.)+vec3(1.25,1.48,1.61)*density;
+       sheenOfHair=max(.05,-.26+1.64*fibre.g+.73*crossing.g+.64*density);
+       tiltOfHair=.13*(fibre.b-.5)+.135*(crossing.b-.5);
+       normal=normalize(normal+.53*(fibre.a+crossing.a-1.)*cross(directionOfHair,normal));`)
+     .replace('#include <opaque_fragment>',String.raw`
+       float grazing=1.-abs(dot(normal,geometryViewDir));
+       outgoingLight+=totalDiffuse*vec3(.68,.72,.85)*grazing*grazing;
+       #include <opaque_fragment>`)
+ }
+ return wig
+}
+````
+
 ## src/handActing.js
 
 ````js
@@ -2995,21 +3318,53 @@ function ribbon(k,t,present){
  const away=aimed(world(present.p,.276+.234*off,.666-.366*off,.394+.084*off),rotate(.26,.14,-.76),soft)
  return cross(grip,away,S(65.645,66.06,t),.021)
 }
+// Enter the box from above the tissue, then draw the thumb onto the
+// velvet sleeve, index behind the puff and ring finger under the waist.
+// The two cuffs are at different heights because she is holding the bear.
+function cradle(k,t,h){
+ const left=k<0
+ const g=kind([[-.079,left?.183:.17,.391,.306],[-.006,.448,.64,.38],[.042,left?.354:.326,.61,.385],[.136,.4,.608,.424]],
+   [-43,-20,-52,-46,-42,-74,left?-39.68:-47.55,-65,-95,-.54,.09,.91],.066)
+ const u=t-(left?0:.066)
+ const reach=S(70.48,71.38,u),down=S(71.014,71.775,u),press=S(71.428,71.862,u)
+ const p=v(k*(.115+.189*(1-reach)+.016*(1-press)),.025-.168*(1-reach),.141+.202*(1-down))
+ const q=h.root.quaternion.clone().multiply(rotate(.054,.045*k,-1.52*k))
+ return aimed(h.root.localToWorld(p),q,blend(soft,g,press))
+}
+// Lateral travel, in mm, of the supporting hand round the rotating
+// pleats. Keys are indexed by fraction of a half-turn, in both directions.
+// Fitted against the actual gown, binding and lace using a horizontal
+// sweep of the skin and nails. Leave ~0.36 mm for interpolation.
+const relief=[
+ [0.18787,-7.26],[0.18909,-7.34],[0.20021,-5.33],[0.21664,-3.8],[0.22566,-3.73],[0.24405,-4.28],
+ [0.25073,-3.57],[0.25746,-3.37],[0.26696,-4.45],[0.27657,-3.19],[0.28626,-2.43],[0.30734,-2.29],
+ [0.35054,0.32],[0.37406,1.29],[0.38741,1.25],[0.39785,0.2],[0.41133,2.06],[0.42789,3.37],
+ [0.43998,3.75],[0.46272,3.6],[0.47336,5.09],[0.47945,5.49],[0.48706,5.42],[0.49619,4.77],
+ [0.5099,0.88],[0.53424,-1.59],[0.56002,0.63],[0.58717,4.89],[0.59766,5.74],[0.6111,7.48],
+ [0.61853,7.83],[0.62594,7.55],[0.64067,5.03],[0.64946,3.07],[0.6827,0.91],[0.71652,-0.36],
+ [0.7344,0.54],[0.75061,-0.07],[0.75595,0.54],[0.7652,0.82],[0.77951,1.94],[0.79226,2.08],
+ [0.80228,1.72],[0.81091,3.49],[0.83247,7.04],[0.83829,7.41],[0.84403,7.22],[0.86298,8.52],
+ [0.86837,8.57],[0.87578,8.08],[0.87994,7.43],[0.88404,6.27],[0.896,1.81],[0.91293,-0.91],
+ [0.96597,-0.22],[1,-0.52]
+]
+function braceTravel(turn){
+ if(turn<relief[0][0])return .004*fade(turn,.12,.14,.148,.17)-.0028*S(.15,.166,turn)-.00446*S(.175,relief[0][0],turn)
+ let i=1
+ while(i<relief.length-1&&relief[i][0]<turn)i++
+ const [a,x]=relief[i-1],[b,y]=relief[i]
+ return .001*mix(x,y,(turn-a)/(b-a))
+}
 function doll(k,t,h,F){
- const upright=t>=91.6?h.root.quaternion:rotate(h.root.rotation.x)
- const u=S(70.48,72.04,t)
  const turn=fade(t,77.52,79.49,81.88,83.65),pivot=sin(PI*turn)
- const reach=S(70.6,72.12,t)
+ if(!turn)return seatHands(k,t,h,F,cradle(k,t,h),cross)
+ const upright=rotate(h.root.rotation.x)
  const q=upright.clone().multiply(rotate(.057,k*(.136-.043*turn),-k*1.52))
  const offset=v(k*(.110-.004*turn+.004*pivot),.036-.032*turn,.087-.004*turn)
  offset.z+=.029*pivot*k
  if(k<0){
    offset.y-=.047*fade(turn,.018,.153,.66,.95)
-   offset.x-=.027*fade(turn,.004,.044,.088,.151)
-   offset.x-=.0068*fade(turn,.32,.44,.485,.525)+.0093*fade(turn,.535,.606,.646,.707)
-   offset.x-=.0027*fade(turn,.68,.721,.766,.8)+.010*fade(turn,.755,.852,.872,.937)
  }else offset.x+=.042*pivot+.014*fade(turn,.307,.428,.451,.5)+.039*fade(turn,.618,.713,.774,.859)
- const g=blend(soft,blend(blend(hold,support,turn),soft,.79*pivot),reach)
+ const g=blend(blend(hold,support,turn),soft,.79*pivot)
  // Draw the left thumb around the waistband as the key swings overhead.
  if(k<0&&turn>0&&turn<1){
    const cup=fade(turn,.15,.4,.65,.91)
@@ -3020,10 +3375,18 @@ function doll(k,t,h,F){
    g.thumb=g.thumb.map((x,i)=>mix(x,wrap[i],cup))
  }
  let state=aimed(h.root.position.clone().add(offset.applyQuaternion(upright)),q,g)
- const retreat=1-u
- state.p.add(v(k*(.213*retreat+.018*fade(t,71.43,71.635,71.763,71.984)),retreat*.088,retreat*.238))
- if(t>=91.6)return seatHands(k,t,h,F,state,cross)
- if(k<0)return state
+ const u=k<0?S(.025,.176,turn):S(.264,.465,turn)
+ if(u<1){
+   const from=cradle(k,t,h)
+   const letGo=k<0?S(.013,.068,turn):S(.214,.32,turn)
+   from.p.add(v(.044*k*letGo,0,(k<0?.044:.012)*letGo).applyQuaternion(h.root.quaternion))
+   state=cross(from,state,u)
+   state.p.x+=k*(k<0?.043:.034)*sin(PI*u)
+ }
+ if(k<0){
+   state.p.x-=braceTravel(turn)
+   return state
+ }
  const take=fade(t,78.74,79.214,81.881,82.71)
  if(!take)return state
  const clamped=windHand(h.anchors.key,F.pose.winding)
@@ -3134,6 +3497,11 @@ export function makeHands(scene,actors,present){
      // Solve an outward-pointing elbow from the shoulder, wrist and upper
      // arm length. Restrict the angle at the wrist to avoid broken silhouettes.
      const shoulder=v(.206*k,-.213,.077).applyAxisAngle(Y,yaw).add(c.position)
+     // The viewer is leaning over the box. Let the elbows clear both
+     // gilt rails while the wrists reach between them.
+     if(t>=70.48&&t<74)shoulder.y+=.12*(1-S(72.32,74,t))
+     // Carry the shoulders with the sideways reach to read the card.
+     if(t>=88.22&&t<93.34)shoulder.x+=.258*fade(t,88.22,89.94,91.65,93.34)
      if(sitting)shoulder.lerp(v(k*.237,.884,3.401),t<270?1:S(280.42,282.1,t))
      const line=shoulder.clone().sub(p),d=line.length()
      line.normalize()
@@ -5885,7 +6253,7 @@ export function seatHands(k,t,h,F,state,cross){
  const {root}=h
  // One hand at a time changes its grip. The index curls behind the
  // puffed sleeve, the thumb steadies the front. All offsets in hip mm.
- const change=k<0?94.98:95.73,press=S(change,change+.75,t)
+ const change=k<0?94.17:94.92,press=S(change,change+.75,t)
  if(!press)return state
  const pose=(x,y,z,p,a,b,g)=>({
    p:root.localToWorld(v(k*x,y,z).multiplyScalar(.001)),
@@ -5895,7 +6263,9 @@ export function seatHands(k,t,h,F,state,cross){
  const firm=pose(152.623,93.96,84.126,.173,.256,-.496,brace(k,arc))
  if(press<1){
    const shift=cross(state,firm,press)
-   shift.p.add(v(k*.005*arc,0,0).applyQuaternion(root.quaternion))
+   // Unhook the index before moving up past the gathered puff.
+   shift.g.fingers[0][1]-=.172*arc
+   shift.p.add(v(k*.041*arc,0,(.021-.015*press)*arc).applyQuaternion(root.quaternion))
    return shift
  }
  // Wait until the cushion bears the weight. Uncurl and lift over the
@@ -6646,13 +7016,13 @@ import {v,rng,clamp,mix,fade,smooth as S} from './atelier.js'
 // All clips are edits from Sound. Time spans refer to the cut MP3 masters.
 const underTree=[1.57,.227,-.22],gift=[1.39,.175,.55],box=[.33,.63,1.884],chair=[.2,.252,-.36]
 const numbers='One Two Three Four Five Six Seven Eight Nine'.split(' ')
-const beats=Array.from({length:9},(_,i)=>143.86+1.48*i)
+import {lines,counts as beats,found,unison} from './dollVoice.js'
 export const captions=[
  [54.65,60.09,'To my dearest friend. Merry Christmas. — Unaria','致我最亲爱的朋友。圣诞快乐。  — Unaria'],
- [83.52,88.74,'Merry Christmas! My name is Eleanor. Will you play with me?','圣诞快乐！我叫埃莉诺。你愿意陪我玩吗？'],
+ [83.69,88.89,'Merry Christmas! My name is Eleanor. Will you play with me?','圣诞快乐！我叫埃莉诺。你愿意陪我玩吗？'],
  [89.5,92.04,'Eleanor loves playing hide-and-seek.','埃莉诺最喜欢玩捉迷藏。'],
  [135.3,137,'You found me!','你找到我啦！'],[139.33,141.27,'Now it’s my turn.','现在轮到我了。'],
- ...numbers.map((n,i)=>[beats[i],beats[i]+1.12,n+'.','一二三四五六七八九'[i]+'。']),
+ ...numbers.map((n,i)=>[beats[i],beats[i]+(i===8?1.15:1.03),n+'.','一二三四五六七八九'[i]+'。']),
  [167.89,169.29,'Ten.   ↘','十。　〔右耳后方〕'],[216.81,219.24,'We found you.','我们找到你了。'],
  [281.35,285.1,'I’m already sitting on your lap.','我已经坐在你腿上了。']
 ]
@@ -6671,7 +7041,7 @@ function score(){
  f(62.881,3.22,.874,.32,[1.632,.126,.559],1.04);f(63.013,4.5,.736,.284,[1.14,.119,.56],.94)
  f(64.23,15.41,2.364,.34,gift,1.127);f(65.42,4.77,1.419,.36,[1.38,.195,.438],1.19);f(71.5,5.55,1.06,.34,gift)
  f(79.63,7.33,2.21,.73,[1.39,.646,.67],1.07)
- event(83.435,'doll',.01,5.451,1.31,[1.39,.71,.633])
+ for(const [at,source,span,level,send] of lines)event(at,'doll',source,span,level,at<100?[1.39,.71,.633]:underTree,1,send)
  f(89.84,4.6,2.03,.26,gift)
  for(let t of [92.73,93.34,93.94,94.6,95.29])foot(t,1.19-.34*(t-92.73),.695)
  f(97.42,15.35,2.31,.37,chair,.92)
@@ -6680,12 +7050,8 @@ function score(){
  tap(125.18,underTree,.48,.93);tap(125.68,[1.69,.018,-.31],.42)
  event(126.01,'breath',.018,1.73,.713,[1.611,.214,-.31],1.043,.084)
  f(131.69,4.27,1.87,.38,underTree,1.31)
- event(135.17,'doll',6.58,1.91,1.27,underTree)
- event(139.18,'doll',9.24,1.943,1.31,underTree)
- for(let i=0;i<9;i++){
-  event(beats[i]-.067,'doll',11.94+1.48*i,1.287,1.45,underTree)
- }
- event(167.82,'hush',.405,1.32,1.45,'ear',1,0)
+ // The held breath after Nine lasts until the gaze check lets the scene proceed.
+ event(167.746,'hush',.43,1.25,.965,'ear',1,0)
  f(178.94,.164,.591,.64,[0,.202,-5.68],.67)
  f(182.5,20.94,1.187,.26,[0,.101,-5.63],.52)
  for(let j=0;j<18;j++)tap(190.383+j*.125,[j%2?.091:-.163,.01,-5.53-j*.133],.66-j*.021,.73+R()*.39)
@@ -6695,13 +7061,13 @@ function score(){
  f(204.74,24.094,.412,.22,[0,3.6,2.88],.83)
  for(let i=0;i<19;i++)tap(206+i*.482,'blind',.198+R()*.29,.67+R()*.46)
  f(215.82,7.94,1.656,.69,[-.61,.521,2.082],1.56)
- for(let i=0;i<12;i++){
-  let ang=i*2.42,p=[1.82*Math.sin(ang),.5+i*.13,2.26+Math.cos(ang)*1.286]
-  const delay=i*.026
-  event(216.725+delay,'hush',3.038,1.453,.445,p,1+delay*.28,.32)
-  event(218.262,'hush',4.524,1.071,.375,p,.989+R()*.021,.18)
+ // Offsets spread the onset among the figures. The last syllable comes from
+ // one voice against a much quieter reflection, with no chorus modulation.
+ for(const [lag,where,gain] of [[0,[-.5,1,2.34],.71],[.095,[1.34,1.22,1.56],.34],[.169,[.87,.52,3.28],.265],[.236,[-1.4,.62,1.7],.26]]){
+    event(found+lag-.085,'hush',2.934,.751,gain,where,1,.25)
  }
- event(216.888,'hush',3.05,2.52,1.04,null,1,.118)
+ event(unison-.043,'hush',3.625,.912,1.36,null,1,.064)
+ event(unison-.011,'hush',3.625,.912,.25,[-.54,.93,2.413],1,.18)
  event(219.37,"rafters",12.01,5.59,.95,[.82,1.6,3],1.58,.21)
  for(let i=0;i<79;i++){
   const ang=i*2.39,d=mix(3.4,.36,i/79)
@@ -6756,15 +7122,15 @@ export function sound(files){
    pos=cam.position.clone().add(v(sign*(.44+placement()*.92),-.93,-.26)).toArray()
   }
   if(id==='doll'){
-   const f=context.createBiquadFilter();f.type='peaking';f.frequency.value=2350;f.gain.value=3;f.Q.value=1.13;end.connect(f);end=f
+   const f=context.createBiquadFilter();f.type='peaking';f.frequency.value=3570;f.gain.value=-1.7;f.Q.value=.79;end.connect(f);end=f
   }
   if(pos==='ear'){
     if(headphones){
-     const near=cam.localToWorld(v(.118,-.018,.06))
+     const near=cam.localToWorld(v(.122,-.014,.087))
      const h=context.createPanner();h.panningModel='HRTF';h.rolloffFactor=0
      pan(h,...near.toArray());end.connect(h);end=h
     }
-    const p=context.createStereoPanner();p.pan.value=headphones?.36:.81;end.connect(p);end=p
+    const p=context.createStereoPanner();p.pan.value=headphones?.21:.69;end.connect(p);end=p
   }else if(pos){
    const p=context.createPanner();p.panningModel=headphones?'HRTF':'equalpower';p.distanceModel='inverse';p.refDistance=.865;p.rolloffFactor=.391
    pan(p,...pos);end.connect(p);end=p
