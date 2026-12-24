@@ -9,13 +9,17 @@
 
 **[打开贺卡 · Open the card](https://jesunswu.github.io/a-christmas-present/)**　·　[离线观看 · Offline copy](https://github.com/jesunswu/a-christmas-present/releases/latest)　·　[浏览源码 · Read the code](Source.md)　·　[下载工程 · Download source](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
-## v5.4.0 · 捉迷藏 · Hide and seek
+## v5.5.0 · 伸手可及 · Within reach
 
 [餐桌下 · Under the table](https://jesunswu.github.io/a-christmas-present/#under)　·　[肩后 · Found](https://jesunswu.github.io/a-christmas-present/#found)　·　[天花板 · Above](https://jesunswu.github.io/a-christmas-present/#ceiling)　·　[结尾（含惊吓） · Finale](https://jesunswu.github.io/a-christmas-present/#finale)　·　[抱起玩偶 · First lift](https://jesunswu.github.io/a-christmas-present/#lift)　·　[数数 · Counting](https://jesunswu.github.io/a-christmas-present/#count)　·　[上发条 · Winding the key](https://jesunswu.github.io/a-christmas-present/#winding)　·　[放上摇椅 · The rocking chair](https://jesunswu.github.io/a-christmas-present/#chair)　·　[前后对照 · Before and after](https://jesunswu.github.io/a-christmas-present/Hands.html)
 
-她说要数到十。你可以等她数完，也可以试着移开视线。
+手掌压上地板。桌子下面，有人也把手放在了地上。
 
-She promised to count to ten. You can wait until she finishes, or try looking away.
+拖动画面转头。灯熄灭后，点一下或按 F 打开手电，往你想照的方向看。
+
+You put your hand flat on the floor. Under the table, someone does the same.
+
+Drag to look around. After the lights go out, tap or press F to switch on the flashlight. Look where you want the beam to go.
 
 点开片段后轻触贺卡即可从对应镜头开始。Select a scene, then tap the card to begin.
 
@@ -49,6 +53,6 @@ npm run build
 npm test
 ```
 
-`dist/index.html`　·　v5.4.0　·　[Three.js · MIT](THREE-LICENSE.txt)
+`dist/index.html`　·　v5.5.0　·　[Three.js · MIT](THREE-LICENSE.txt)
 
 素材来源与授权说明见工程内的 `CREDITS.md`。The source archive includes asset credits and license notes in `CREDITS.md`.

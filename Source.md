@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.4.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.5.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -13,6 +13,7 @@
 - [`src/atelier.js`](#srcatelierjs)
 - [`src/attack.js`](#srcattackjs)
 - [`src/beside.js`](#srcbesidejs)
+- [`src/brace.js`](#srcbracejs)
 - [`src/catchlights.js`](#srccatchlightsjs)
 - [`src/contact.glsl`](#srccontactglsl)
 - [`src/doll.js`](#srcdolljs)
@@ -27,6 +28,7 @@
 - [`src/enamelMarks.js`](#srcenamelmarksjs)
 - [`src/falling.js`](#srcfallingjs)
 - [`src/film.glsl`](#srcfilmglsl)
+- [`src/footing.js`](#srcfootingjs)
 - [`src/fracture.js`](#srcfracturejs)
 - [`src/gaze.js`](#srcgazejs)
 - [`src/grasp.js`](#srcgraspjs)
@@ -59,7 +61,11 @@
 - [`src/sound.js`](#srcsoundjs)
 - [`src/stalk.js`](#srcstalkjs)
 - [`src/steam.glsl`](#srcsteamglsl)
+- [`src/stride.js`](#srcstridejs)
 - [`src/tea.js`](#srcteajs)
+- [`src/torchGrip.js`](#srctorchgripjs)
+- [`src/twins.glsl`](#srctwinsglsl)
+- [`src/twins.js`](#srctwinsjs)
 - [`src/varnish.js`](#srcvarnishjs)
 - [`src/viewer.js`](#srcviewerjs)
 - [`src/visibility.js`](#srcvisibilityjs)
@@ -81,7 +87,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.4.0">
+<meta name="version" content="5.5.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -278,7 +284,7 @@ function resize(){
 }
 function draw(seek=false){
  F=world.frame(t,seek?0:shotFrame,params,seek)
- if(params.manual){params.dx=F.panYaw;params.dy=F.panPitch}
+ if(params.manual){params.dx=F.rawYaw;params.dy=F.rawPitch}
  sensor.refresh()
  if(mode==='play'&&soundReady)audio.mixFrame(t,F,sensor.occluded)
 }
@@ -381,7 +387,8 @@ function exit(){
 function openGift(){
  if(t<268.88||mode!=='play')return
  // Keep the last displayed offset. The director blends it out during the walk.
- wait=false;t=270.004;last=now();params.manual=false;params.look=absolute=mouse=null
+ params.seatTurn={x:F.panYaw,y:F.panPitch};params.dx=params.dy=0
+ wait=false;t=270.004;last=now();params.manual=false;params.look=absolute=mouse=null;params.returnAge=0
  draw(true);ui()
 }
 function priority(){
@@ -399,10 +406,11 @@ function inputStep(dt){
  p.inspect=S(0,.68,t-p.photoAt)*(1-S(2.08,2.89,t-p.photoAt))
  if(t>176&&t<183)p.inspect*=1-S(179.71,180.64,t)
  if(t>44&&t<160)p.inspect*=1-S(44,46.55,t)
- if(t>=270)return
+ if(t>=291.9)return
  const forced=priority()
  p.manual=!forced&&absolute!==null&&(mouse?.looking||ago<1.72)
  if(p.manual){
+  p.seatTurn=null
   // Integrate the exponential filter along the pointer's path between samples.
   // A steady swipe then stays steady even when frames alternate long and short.
   const look=p.look??={yaw:F.aimYaw,pitch:F.aimPitch,lastYaw:F.aimYaw,lastPitch:F.aimPitch}
@@ -497,7 +505,7 @@ function act(key){
  if(key==='branch')params.branch=Math.max(.58,params.branch)
  if(key==='ribbon'){params.pull=Math.min(1,params.pull+.24);audio?.click('wrap')}
  if(key==='key'&&mouse?.travel<10)params.wind=clamp(Math.max(params.wind||0,(t-79.54)/2.044)+1/3)
- if(key==='flash')params.flash=true
+ if(key==='flash'&&t<224.99)params.flashAt??=t
 }
 function attach(){
  $('fullscreen').onclick=e=>{if(e.detail)e.currentTarget.blur();toggleFullscreen()}
@@ -614,6 +622,7 @@ boot().catch(e=>{console.error(e);fail('此作品需要 WebGL 2 和硬件加速�
 ## src/director.js
 
 ````js
+import {passThrough,breathe} from './footing.js'
 import * as T from 'three'
 import {v,clamp,mix,smooth as S,fade,TAU} from './atelier.js'
 const start=[0,1.15,3.35,.314,.357,-.8,74],chair=[-.283,.568,.493,.151,.262,-.36,49]
@@ -622,12 +631,12 @@ const beam=[0,1.15,3.28,0,4.36,1.80,67]
 const lap=[0,1.020,3.39,0,.770,3.073,49]
 const letter=[0,1.082,3.138,-.044,.904,2.536,39]
 const kf=[
- [0,...start],[7,...start],[13,-.025,1.138,3.314,-.213,.619,1.91,57],
+ [0,...start],[7,...start],[10.5,-.024,1.109,3.226,-.126,.588,2.26,66],[13,-.043,1.128,3.192,-.212,.605,1.936,61],
  [20,.023,1.162,3.301,.513,1.032,-1.4,74],[26,.047,1.182,3.317,1.78,2.192,-.84,79],
  [33,.085,1.158,3.325,3.45,1.374,.372,71],[39,-.015,1.16,3.316,-1.82,1.325,-3.52,57],
  [44,.023,1.129,3.265,.315,.652,1.899,49],[47,.032,1.15,3.32,.34,.624,1.935,53],
- [49,.11,1.194,3.116,1.39,.166,.55,65],[51,.829,1.593,2.696,1.39,.166,.55,69],
- [53,1.315,1.591,1.39,1.39,.18,.55,65],[56,1.399,.793,1.082,1.39,.224,.60,49],
+ [49,.11,1.194,3.116,1.39,.166,.55,65],[51,.922,1.571,2.637,1.39,.166,.55,69],
+ [53,1.321,1.503,1.427,1.39,.18,.55,65],[56,1.399,.793,1.082,1.39,.224,.60,49],
  [58.28,1.399,.755,1.031,1.41,.447,.719,43],[59.52,1.399,.755,1.031,1.41,.447,.719,43],
  [60.33,1.42,.64,.884,1.391,.258,.522,49],[61.18,1.411,.656,.878,1.391,.266,.531,51],
  [62.74,1.363,.795,1.08,1.392,.253,.59,65],[63.94,1.371,.744,1.078,1.435,.213,.718,56],
@@ -647,29 +656,30 @@ const kf=[
  [128,-.25,.62,.58,1.51,.116,-.2,55],[130,.8,.634,.789,1.56,.182,-.196,56],[132,1.449,.501,.611,1.566,.149,-.197,55],
  [135,...fir],[138.5,1.50,.362,.436,1.57,.217,-.22,37],[141.6,1.50,.362,.436,1.57,.217,-.22,37],
  [144,...fir],[153,...fir],[159.2,1.42,.513,.714,1.56,.168,-.22,49],[164.5,1.462,.432,.571,1.57,.193,-.22,43.8],
- [168.7,1.455,.417,.547,1.57,.193,-.22,39.2],
+ [168.7,1.455,.417,.547,1.57,.193,-.22,42.6],
  [170.4,1.397,.543,.693,3.1,.876,2.64,62],[172,1.32,.81,.88,.12,1.07,3.59,74],[173.5,1.32,.81,.88,.12,1.07,3.59,74],
  [176,1.31,.712,.752,1.57,.16,-.22,52],[177,1.31,.712,.752,1.57,.16,-.22,52],
- [179,-.221,1.511,-1.594,-1.87,1.59,-3.31,40],[180.4,.128,1.525,-2.36,-.42,.729,-5.79,64],
+ [177.87,.783,1.347,-.175,-1.1,1.25,-3.32,69],
+ [179,.101,1.524,-1.61,-1.87,1.59,-3.31,46],[180.4,.077,1.529,-2.63,-.108,.687,-5.79,64],
  [182.5,.028,.661,-4.024,.01,.178,-5.342,62],[184.1,...under],
- [187.4,.084,.151,-4.667,.013,.096,-5.306,34],[190,-.112,.179,-4.687,-.021,.098,-5.38,35],
- [191.98,.029,.196,-4.751,-.293,.106,-6.6,42],[194,.124,.922,-4.215,.061,.32,-6.938,74],
- [196,.117,1.491,-2.653,-3.09,2.79,2.13,47],[198,.119,1.504,-2.402,-3.09,2.73,2.17,38],
- [200,.093,1.434,-2.925,0,.859,-6.288,55],[203.4,.093,1.434,-2.925,0,.712,-6.288,51],
- [206,-.404,1.416,-1.64,.27,2.449,3.06,81],[209,-.754,1.376,-.058,-.072,1.652,3.04,81],
- [211.5,-.848,1.251,1.343,-2.916,1.59,1.604,70],[214,-.489,1.319,2.627,-1.16,.914,3.129,68],[215.45,-.08,1.224,3.153,-1.11,.904,3.103,62],
+ [187.4,.084,.151,-4.667,.013,.096,-5.306,34],[190,-.112,.179,-4.687,-.021,.098,-5.38,37.8],
+ [191.98,.029,.196,-4.751,-.293,.106,-6.6,42],[194,.076,.973,-4.215,.061,.32,-6.938,74],
+ [196,.117,1.49,-2.178,-3.09,2.79,2.13,47],[198,.119,1.504,-2.176,-3.09,2.73,2.17,38],
+ [200,.093,1.434,-2.591,0,.859,-6.288,55],[203.4,.093,1.434,-2.591,0,.712,-6.288,51],
+ [206,-.404,1.416,-1.64,.27,2.449,3.06,81],[209,-.801,1.487,-.058,-.072,1.652,3.04,81],
+ [211.5,-.951,1.422,1.343,-2.916,1.59,1.604,70],[213.27,-.916,1.433,2.446,-1.28,.962,3.253,64],[214,-.622,1.416,2.62,-1.16,.914,3.129,68],[215.45,-.08,1.353,2.982,-1.11,.904,3.103,62],
  [216.65,.035,1.158,3.293,-.28,.292,1.39,76],
  [217.227,.032,1.15,3.297,.62,.637,1.746,69],
  [217.941,.069,1.152,3.341,.229,1.263,3.708,42],
- [218.854,.088,1.16,3.382,.236,1.276,3.699,37],
- [220.4,.025,1.16,3.291,.268,1.261,3.72,48],
+ [218.854,.088,1.16,3.382,.236,1.253,3.699,39],
+ [220.4,.025,1.16,3.291,.268,1.201,3.72,48],
  [224.8,0,1.15,3.28,-3.09,2.72,2.23,70],[226.4,0,1.15,3.28,-3.09,2.72,2.23,70],
  [228.7,0,1.15,3.28,.069,.91,-5.49,63],[230.9,0,1.15,3.28,1.153,.72,3.121,66],
  [231.9,0,1.15,3.28,.336,.624,1.9,59],[233.3,-.056,1.023,3.088,-.093,.505,2.17,37],
  [234.8,-.056,1.023,3.088,-.093,.505,2.17,37],[236.8,0,1.15,3.28,-.29,3.95,-1.018,68],
  [238,0,1.15,3.28,-.143,4.49,.621,66],[239.6,...beam],[240.8,...beam],[242.48,-.023,1.14,3.28,.002,4.447,2.038,61],[245,-.023,1.14,3.28,.002,4.447,2.038,61],
  [245.001,...start],[253,...start],[260,-.012,1.15,3.35,-.274,.719,-1.047,73],[266,...start],[270,...start],
- [271.22,.873,1.305,2.452,1.39,.163,.591,67],[272.69,1.389,.741,1.097,1.39,.147,.577,58],
+ [271.22,1.008,1.436,2.51,1.39,.163,.591,67],[272.69,1.389,.741,1.097,1.39,.147,.577,58],
  [273.2,1.318,.864,1.239,1.349,.312,.619,56],[274.27,.709,1.401,1.924,.679,.819,1.332,64],
  [275.75,.013,1.156,2.84,0,.625,1.961,53],[278,.014,1.28,2.717,0,.54,1.974,53],
  [280.25,.019,1.173,2.473,0,.528,1.989,51],[282.1,...letter],[285.08,...letter],
@@ -686,18 +696,26 @@ export function cameraAt(F,input){
  let i=0;while(i<coords.length-2&&coords[i+1].t<=t)i++
  const a=coords[i],b=coords[i+1],f=S(a.t,b.t,t)
  c.position.lerpVectors(a.pos,b.pos,f)
- let yaw=a.yaw+wrap(b.yaw-a.yaw)*f,pitch=mix(a.pitch,b.pitch,f),hfov=mix(a.fov,b.fov,f)
- let still=t>=291.9||t>=239.45&&t<245
- const subtle=still||F.reduce?0:Math.min(1,(a.focus+b.focus)*.54)*.0031
- let k=t>=245?t-245:t
- c.position.y+=subtle*Math.sin(k*1.877)
- c.position.x+=subtle*Math.sin(k*.953)
- let step=fade(t,49,50,53,54)+fade(t,92.2,93,95,96)+fade(t,176.6,177,182,182.7)+fade(t,194,195,207,212)
- if(!F.reduce)c.position.y+=.019*Math.sin(t*10.72)*step
- const back=fade(t,31,32,37,38)*0+(input.window||0)*fade(t,0,1,44,49)
+ passThrough(coords,i,t,c)
+ const turn=wrap(b.yaw-a.yaw)
+ // A glance precedes the shoulders. Hands and objects stay on their
+ // original world-space marks throughout the move.
+ const react=(t>=47&&t<55||t>100.8&&t<118.2||t>168.7&&t<182.5||t>=194&&t<216.65||t>=225&&t<232||t>=270&&t<272.69)
+ const lead=react&&!F.reduce?Math.min(.37,.116+.1*Math.abs(turn))*.5*(1-Math.cos(f*TAU)):0
+ let yaw=a.yaw+turn*(f+lead*.36),pitch=mix(a.pitch,b.pitch,f+lead*.242),hfov=mix(a.fov,b.fov,f)
+ const [nod,bank]=breathe(F,t,yaw)
+ pitch+=nod
+ if(!F.reduce){
+   const counter=turn*Math.sin(Math.PI*f)
+   if(react){
+     c.position.x-=.028*counter*Math.cos(yaw)
+     c.position.z+=.028*counter*Math.sin(yaw)
+   }
+ }
+ const back=(input.window||0)*fade(t,0,1,44,49)
  if(back>0){c.position.lerp(v(2.53,1.37,1.32),back);yaw+=wrap(-1.409-yaw)*back;pitch*=1-back}
  const recoil=F.reduce?0:S(295.538,295.679,t)
- const roll=(F.reduce?0:subtle*.53*Math.sin(k*.8))+(F.reduce?0:fade(t,243.16,243.29,244,245)*.168)-.071*recoil
+ const roll=bank+(F.reduce?0:fade(t,243.16,243.29,244,245)*.168)-.071*recoil
  if(t>=242.5&&t<245){
     // Follow the face as its fall leaves the cone of the torch.
     pitch+=.16*S(242.5,243.15,t)
@@ -717,10 +735,33 @@ export function cameraAt(F,input){
  // back the previous frame's composite angle imprints frame-time changes on a pan.
  F.panYaw=input.look?wrap(input.look.yaw-yaw):input.dx
  F.panPitch=input.look?input.look.pitch-pitch:input.dy
- let limit=1-S(270,271.22,t)
+ F.rawYaw=F.panYaw;F.rawPitch=F.panPitch
+ let limit=1-S(290.4,291.78,t)
  if(t>216.64&&t<219.57)limit*=1-fade(t,216.64,217.64,219.38,219.55)
- if((t>167.25&&t<168.66)||(t>=239.42&&t<245))limit=0
+ limit*=1-fade(t,166.97,167.26,168.69,169.34)
+ limit*=1-fade(t,238.94,239.39,244.82,245)
+ // Keep the head turn responsive even after taking the last gift.
+ // Ease into the reading pose before the hands lower the note.
+ if(t>=270){
+   const w=S(270,271.385,t)
+   const read=S(279.81,281.92,t)
+   const turns=mix(.68,.146,read),tilt=mix(.47,.073,read)
+   F.panYaw=mix(F.panYaw,turns*Math.tanh(F.panYaw/turns),w)
+   F.panPitch=mix(F.panPitch,tilt*Math.tanh(F.panPitch/tilt),w)
+   if(input.seatTurn&&!input.manual){
+     F.panYaw=input.seatTurn.x*(1-S(270,271.22,t))
+     F.panPitch=input.seatTurn.y*(1-S(270,271.22,t))
+   }
+ }
  if(t>183.48&&t<190.45)c.position.x+=clamp(-F.panYaw*.21,-.127,.127)*fade(t,183.48,184,190,190.45)
+ F.pivot=c.position.clone()
+ const glance=clamp(F.panYaw*limit,-1.33,1.33),dip=clamp(F.panPitch*limit,-.83,.82)
+ const neck=(F.reduce?0:.071)*(1-.83*fade(t,54,55.72,98.08,100)-.77*fade(t,179.7,183.4,192,194)-.75*S(278,280,t))
+ // The eyes rotate about a point just behind them. This gives the
+ // player lateral parallax when looking past a chair leg or window edge.
+ c.position.x-=neck*(Math.sin(yaw+glance)-Math.sin(yaw))
+ c.position.z-=neck*(Math.cos(yaw+glance)-Math.cos(yaw))
+ c.position.y+=neck*.47*Math.sin(dip)
  yaw+=F.panYaw*limit;pitch+=F.panPitch*limit
  // Optional glance at the framed photograph, while the clock keeps running.
  const inspect=input.inspect||0
@@ -746,17 +787,18 @@ export function cameraAt(F,input){
 }
 export const chairTimes=[101.92,107.94,113.64,119.23],changes=[.42,.46,.48,2.38]
 export function stage(t,dt,camera,input,q,seek=false){
- const F={time:t,dt,camera,quality:q,seek,reduce:input.reduce,manual:input.manual,lock:t>=270||t>217.45&&t<219.5||t>=239.45&&t<245}
- const warm=t<144||t>=245,lights=t<219.36,back=t>=245,flash=fade(t,224.99,225.135,243.23,243.27)
+ const F={time:t,dt,camera,quality:q,seek,reduce:input.reduce,manual:input.manual,lock:t>=290.4||t>217.45&&t<219.5||t>=239.45&&t<245}
+ F.clickAt=Math.min(224.99,input.flashAt??224.99)
+ const warm=t<144||t>=245,lights=t<219.36,back=t>=245,flash=fade(t,F.clickAt,F.clickAt+.145,243.23,243.27)
  F.room=warm?1:(1-S(147.1,151.55,t))
  F.fire=lights||back?1:0
  F.tree=warm?1:1-S(155.78,155.86,t)
  F.dining=warm?1:Math.max(1-S(152.98,153.107,t),.77*fade(t,199.87,200.12,219.26,219.38))
  F.stairs=warm?1:Math.max(1-S(154.39,154.5,t),.98*fade(t,195.47,195.75,219.26,219.38))
  F.reveal=fade(t,204.82,205.26,219.24,219.39)
- F.wind=input.wind||0;F.torch=input.flash&&t>224&&t<225.13?1:flash
+ F.wind=input.wind||0;F.torch=flash
  F.exposure=1.01+.343*fade(t,152,156,219,219.42)+.2*flash
- F.black=Math.max(fade(t,219.38,219.55,224.9,225.19),fade(t,243.26,243.28,245,245.001),S(295.672,295.692,t))
+ F.black=Math.max(fade(t,219.38,219.55,F.clickAt-.09,F.clickAt+.2),fade(t,243.26,243.28,245,245.001),S(295.672,295.692,t))
  F.photoChanged=t>=172&&t<245;F.branch=Math.max(input.branch||0,fade(t,131.68,133.76,177,178))
  F.snowSlip=t>=102.26&&t<=105?t-102.26:-1;F.clink=t>=106.9&&t<109?t-106.9:0
  F.ornament=input.swing||0;F.spin=input.spin||0;F.pull=input.pull||0;F.drag=input.drag||null
@@ -850,10 +892,11 @@ console.log((Buffer.byteLength(page)/1048576).toFixed(2)+' MiB · '+Object.keys(
 ## src/actors.js
 
 ````js
+import {stare} from './dollMaterials.js'
 import {glassReflections} from './catchlights.js'
 import {stalk} from './stalk.js'
 import {falling,afterFallPose} from './falling.js'
-import {atYourShoulder,uncoverOne} from './beside.js'
+import {atYourShoulder,uncoverOne,leanOut} from './beside.js'
 import {lastPose} from "./lastPose.js"
 import * as T from 'three'
 import {winding} from './winding.js'
@@ -879,7 +922,12 @@ export function cast(scene,room){
  for(let j=0;j<3;j++)seat(-3.09,2.45+j*.175,1.92+j*.27,PI)
  for(let x of [-1,1])for(let j=0;j<3;j++)seat(.665*x,.46,-5.55-j*.8,-x*PI*.5)
  for(let i=-4;i<=4;i++)seat(i*.536+(i===0?.12:0),3.58,Math.abs(i)<3?3.85:2.79,PI)
- for(let i=-3;i<=3;i++)seat(i*.267,.445,2.91,PI)
+ // A human-sized gap between the skirts. The seventh sits above it on
+ // the piping, leaving the cushion under the spectator actually clear.
+ for(let i=-3;i<=3;i++){
+   if(!i)seat(-.484,1.069,3.719,PI)
+   else seat(Math.sign(i)*(.334+.249*(Math.abs(i)-1)),.445,2.91,PI)
+ }
  for(let x of [-1,1])for(let z of [3.06,3.41])seat(x*1.158,.71,z,PI+x*.82)
  for(let z of [1.12,1.36,1.81,2.16])seat(-3.045,1.32,z,PI/2)
  for(let x of [-2.41,-1.35])seat(x,1.323,-3.232)
@@ -1047,9 +1095,17 @@ export function cast(scene,room){
   root.position.x+=.012*rise-.004*thrust
  }
  if(showing){
+  const count=fade(t,151.36,156.4,171.45,174.81)
+  const under=fade(t,178,184.25,193.1,194.84)
+  const lean=fade(t,208.54,216.82,219.43,220)
+  const air=fade(t,235.34,239.6,243.24,244.89)
+  const catch1=S(189.31,189.46,t),catch2=S(218.241,218.385,t)
+  const dark=.146*fade(t,85,86.72,88,90.2)+.48*count+under*(.38+.566*catch1)+lean*(.41+.559*catch2)+air*(.64+.31*S(242.476,243.056,t))
+  stare(dark,count*.58+under*(.39+.537*catch1)+lean*(.53+.46*catch2)+air*.68)
   hero.pose(s)
   afterFallPose(hero,s,F)
   if(s.peek)uncoverOne(hero,s.peek)
+  if(s.creep)leanOut(hero,s,t)
   if(t>=91.6&&t<125.5&&s.sit)fitHem(hero.joints.skirt,s.sit)
   root.updateMatrixWorld(true)
   if(shadow.visible)shadow.position.set(root.position.x,t>=178?.002:.0195,root.position.z)
@@ -1151,15 +1207,104 @@ export function atYourShoulder(root,s,F) {
  root.position.set(.246,1.095,3.758)
  root.rotation.y=Math.PI+.426
  const d=camera.position.clone().sub(root.position).add(v(0,-.188,0)).applyQuaternion(root.quaternion.clone().invert())
- const yaw=Math.atan2(d.x,d.z),pitch=-Math.atan2(d.y,Math.hypot(d.x,d.z))
- const angle=clamp(yaw,-1.46,1.46)
+ 
+ const tipForward=S(218.471,219.412,t)
+ const recoil=fade(t,218.58,218.696,218.799,219.191)
+ const advance=.556*tipForward+.131*recoil
+ // The hips still sit on the backrest. Only the chest comes forward.
+ s.creep=advance
+ const reduced=d.z-.187*Math.sin(advance)
+ const angle=clamp(Math.atan2(d.x,reduced),-1.46,1.46)
+ const chin=-Math.atan2(d.y+.188*(1-Math.cos(advance)),Math.hypot(d.x,reduced))
  const roll=-.746*tip-.136*stop+.043*S(218.68,219.23,t)
  Object.assign(s,{sit:1,cover:1-release,peek:.915*fade(t,214.41,215.02,218.005,218.191),
-  headYaw:angle*(.111+.848*release),headPitch:.012+release*(pitch+.049)+.098*stop,roll,
-  jaw:groupJaw(t,0)+.57*S(218.54,218.761,t),hair:.231*stop-.16*fade(t,218.26,218.34,218.35,218.56)})
+  headYaw:angle*(.111+.848*release),headPitch:.012+release*(chin+.049)+.098*stop,roll,
+  jaw:groupJaw(t,0)+.57*S(218.54,218.761,t)+.52*tipForward,hair:.231*stop-.16*fade(t,218.26,218.34,218.35,218.56)})
+ d.y+=.188*(1-Math.cos(advance));d.z=reduced
  const look=d.applyQuaternion(lift.setFromEuler(new T.Euler(s.headPitch,s.headYaw,roll,'YXZ')).invert())
  s.gazeX=.018+clamp(Math.atan2(look.x,look.z),-.33,.33)
  s.gazeY=.02-clamp(Math.atan2(look.y,Math.hypot(look.x,look.z)),-.31,.31)
+}
+// The same hand that covered her eye now reaches out of the near side
+// of the frame. Rotate at the actual shoulder, preserving elbow lengths.
+export function leanOut(hero,s,t){
+ if(!s.creep)return
+ const {spine,head,shoulderR,elbowR,wristR}=hero.joints
+ spine.rotation.x+=s.creep
+ head.quaternion.premultiply(lift.setFromAxisAngle(v(1,0,0),-s.creep))
+ const reach=S(218.411,219.201,t)
+ shoulderR.quaternion.slerp(lift.setFromEuler(new T.Euler(-2.049-s.creep,.313,-.218-.24*Math.sin(Math.PI*reach),'YXZ')),reach)
+ elbowR.quaternion.slerp(lift.setFromEuler(new T.Euler(.153,-.054,.053)),reach)
+ wristR.quaternion.slerp(lift.setFromEuler(new T.Euler(-.49,-.09,.38)),reach)
+}
+````
+
+## src/brace.js
+
+````js
+import * as T from 'three'
+import {v,mix,smooth as S,fade} from './atelier.js'
+
+const rotate=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
+const pose=(fingers,thumb,twist=0)=>({fingers,thumb,twist})
+const slack=pose([[-.098,.12,.26,.15],[-.014,.15,.34,.17],[.072,.22,.4,.22],[.174,.33,.47,.24]],
+ [-46,-15,-58,-59,-29,-79,-59,-39,-99,-.85,.45,.03])
+const spread=pose([[-.209,.034,.134,.047],[-.022,.028,.128,.051],[.109,.036,.114,.048],[.274,.047,.135,.066]],
+ [-49,-7.5,-51,-67,-9.2,-70,-79,-12.6,-88,-.79,.64,.07])
+const touching=pose([[-.154,.034,.134,.047],[-.018,.028,.128,.051],[.086,.036,.114,.048],[.218,.053,.135,.066]],
+ [-49,-8.2,-51,-65,-10.6,-71,-75,-14.1,-89,-.79,.64,.07])
+const closed=pose([[-.085,.402,.652,.28],[-.006,.51,.904,.49],[.038,.65,1.11,.57],[.095,.71,1.18,.62]],
+ [-46,-24,-54,-51,-45,-70,-43,-58,-88,-.91,-.16,.24],.17)
+function flex(a,b,w){
+ if(w<=0)return a
+ if(w>=1)return b
+ const interpolate=(l,r)=>l.map((x,i)=>mix(x,r[i],w))
+ return pose(a.fingers.map((p,i)=>interpolate(p,b.fingers[i])),interpolate(a.thumb,b.thumb),mix(a.twist,b.twist,w))
+}
+
+// Reach past the lock at the right ear. Let the fingers close on empty
+// air as the head turns. The shoulder follows later to clear the open box.
+function whisper(t,c){
+ const up=S(168.138,168.684,t),miss=S(168.664,168.925,t),down=S(169.012,169.741,t)
+ const reach=up*(1-down)
+ const g=flex(flex(slack,spread,up),closed,miss*(1-.78*down))
+ const p=v(.205-.061*reach+.029*miss,-.141+.061*reach+.016*miss-.121*down,-.166-.045*reach+.037*miss+.077*down)
+ const q=rotate(-.14+.583*reach-.188*down,.02+.334*reach,-.21-.163*reach-.147*miss)
+ const yaw=-.148-2.063*S(168.79,170.247,t),turn=rotate(-.281+.192*S(168.7,169.8,t),yaw,0)
+ const base=c.position.clone()
+ base.x=Math.min(base.x,1.454)
+ const shoulder=v(.185,-.088,.11).applyAxisAngle(v(0,1,0),yaw).add(base)
+ const tuck=.624+.253*fade(t,168.725,168.934,169.174,169.425)
+ return {p:p.applyQuaternion(turn).add(base),q:turn.multiply(q),g,yaw:yaw-tuck,shoulder}
+}
+
+// The five pads land first. Splay the fingers as the heel of the hand
+// settles by 3.52 mm, keeping the wrist over a fixed point on the board.
+function floor(t,c){
+ const reach=S(182.956,184.012,t),lean=S(182.98,183.988,t)
+ const rise=S(189.535,189.815,t),pull=S(189.582,190.066,t)
+ const squeeze=S(189.545,189.856,t)
+ const load=fade(t,184.012,184.391,189.481,189.632)
+ const mark=v(-.189,.03067-.00352*load,-5.073)
+ const p=v(-.271,-.241,-.196+.154*(1-S(182.84,183.328,t))).add(c.position).lerp(mark,reach)
+ p.y+=.107*Math.sin(Math.PI*reach)+.108*rise+.177*pull*pull
+ p.x-=.149*pull
+ p.z+=.272*pull
+ const q=rotate(-.096+.022*load-.192*(1-lean)+.223*rise,-.262+.12*pull,.37*(1-lean)+.453*rise)
+ const g=flex(flex(slack,flex(touching,spread,load),lean),closed,squeeze)
+ // Keep a slight bend in the elbow while the head moves sideways.
+ // The shoulder lifts as the wrist recoils from the porcelain neck snap.
+ const shoulder=c.position.clone().add(v(-.202,-.097,.122))
+ const dx=(c.position.x-.201-mark.x)*.96
+ shoulder.lerp(v(mark.x+dx,.265,mark.z+Math.sqrt(Math.max(0,.567**2-(.265-mark.y)**2-dx*dx))),reach)
+ shoulder.y+=.098*Math.sin(Math.PI*reach)+.058*rise+.034*pull
+ return {p,q,g,shoulder}
+}
+
+export function brace(k,{time:t,camera}){
+ if(k>0&&t>168.13&&t<169.806)return whisper(t,camera)
+ if(k<0&&t>182.83&&t<190.25)return floor(t,camera)
+ return null
 }
 ````
 
@@ -1346,7 +1491,7 @@ export function createDoll({detail='hero',seed=0}={}){
  const root=new T.Group();root.name=low?'Eleanor · '+seed:'Eleanor';
  const base=group(root,0,0,0,'Armature');base.scale.setScalar(.001);
  const spine=group(base,0,0,0,'Body'),chest=group(spine,0,78,0,'Chest');
- const body=trunk(base,spine,A,low),head=headRig(spine,A,low),hair=hairRig(head.head,A,low);
+ const body=trunk(base,spine,A,low),head=headRig(spine,A,low),hair=hairRig(head.head,A,low,seed);
  const arm=[1,-1].map(i=>craftArm(spine,A,i,low)),leg=[1,-1].map(i=>craftLeg(base,A,i,low));
  const bear=low?null:teddy(root,A);
  const anchors={hip:root,chest,head:head.head,key:body.key,neck:head.neck,eyes:group(head.head,0,-3.85,51),nose:group(head.head,0,-18,60)};
@@ -1361,6 +1506,7 @@ export function createDoll({detail='hero',seed=0}={}){
  }
  const crowd=low?crowdSkin(root,A.skin):null;
  const variant=low?sin(seed*277.17):0;
+ const lidWear=low?cos(seed*34.94):0;
  function pose(state={}){
    const s=Object.assign({},defaults,state);
    const sitting=max(s.sit,s.floorSit),crawl=s.crawl;
@@ -1389,6 +1535,13 @@ export function createDoll({detail='hero',seed=0}={}){
    }
    head.head.quaternion.copy(spine.quaternion).invert().multiply(Q().setFromEuler(new T.Euler(s.headPitch,s.headYaw,s.roll+PI*crawl,'YXZ')));
    head.pose(s);hair.pose(s);
+   if(low){
+     // Slight differences at the mechanical stops. Never offset the glass
+     // pivots used by catchlights, or advance the shared speaking cues.
+     joints.lidL.rotation.x+=.053*lidWear;
+     joints.lidR.rotation.x+=.042*variant;
+     joints.jaw.rotation.z+=.028*variant*s.jaw;
+   }
    if(crawl&&s.stalk)return brace(s,head,arm,leg,solve,orient);
    for(let a of arm)arms(a,s);
    for(let l of leg)legs(l,s)
@@ -1668,6 +1821,48 @@ export function lathe(knots,c,n=36,m=24,k=0){
 export function buckle(x,y,z,w,h,b,c,thread=1,n=40){
   return makeRing(a=>[x+w*sin(a),y+h*cos(a),z+b*sin(a)],thread,c,n,6);
 }
+// One byte per vertex keeps the different finishes in the same indexed mesh.
+// Coordinates stay on the unposed part, including across the jaw hinge.
+const panels={
+ farEye:2,ccoiffure:3,'cringlets-1':3,cringlets1:3,
+ cgown:4,cstays:5,cpuff:6,csleeve:6,ccuff:7,cbelt:7,cbow:7,
+ ccollar:8,cpetticoat:9,cflounce:10,cstocking:11,clegging:11,
+ ckey:12,cmaryJane:13,dcavity:14,dThroat:14,'dlashes-1':14,dlashes1:14
+}
+function markTwinPart(g,name){
+ const id=name.startsWith('smallshell')?1:panels[name]||0
+ const {position,uv}=g.attributes
+ const code=new Uint8Array(position.count).fill(id)
+ if(id===8||id===9||id===10){
+   const repeat=id===8?24:id===9?50:14
+   for(let k=0;k<position.count;k++){
+     // Collar combines the yoke and the separately gathered lace flange.
+     if(id===8&&Math.abs(position.getY(k)+9*uv.getY(k)-89)>.01)continue
+     if(id===8)code[k]=15
+     position.setY(k,position.getY(k)+uv.getY(k)*2.17*Math.cos(repeat*2*Math.PI*uv.getX(k)))
+   }
+   g.computeVertexNormals()
+ }
+ g.setAttribute('finish',new T.Uint8BufferAttribute(code,1))
+}
+
+// Build the small articulated costume once. Keep each set of five digits
+// rigidly on its wrist, as on the porcelain hand of the principal doll.
+function twinFingers(side){
+  const porcelain=0xf2d9c6;
+  const pieces=[lathe([[-23.4,7.2,2.31],[-20.5,10.4,4.74],[-14,11.18,6.32],[-5,8.3,6.4],[4,8.3,7.36]],porcelain,8,6),
+    ell(0,.8,0,7.98,8.7,7.63,porcelain,7,5)];
+  for(let j=0;j<5;j++){
+    const thumb=j===4,x=side*(j-1.5)*4.93,length=[35,37.5,36,31.9,22][j];
+    pieces.push(surface(6,5,(u,v)=>{
+      const t=1-sq(1-v),a=u*TAU,r=(thumb?3.97:2.59)*(1-.21*t)*sqrt(1-pow(t,12));
+      const pad=thumb?-side*(6.2+9.1*t):x*(1+.21*t);
+      const z=thumb?-1-5*t:.9-.31*sq(j-1.5)-2.66*sq(t);
+      return [pad+r*sin(a),mix(thumb?-7:-16,-length,t),z+r*cos(a)]
+    },(x,y)=>C(porcelain).lerp(C(0xb46551),.31*sm(-19,-length,y)),true));
+  }
+  return mergeGeometries(pieces,false)
+}
 // A distant costume shares one indexed rigid skin. Each independently moving
 // piece receives one bone, letting an entire crowd retain eye and jaw motion.
 export function crowdSkin(root,material){
@@ -1675,7 +1870,9 @@ export function crowdSkin(root,material){
   root.traverse(o=>{if(o.isMesh){parts.push(o);if(!bones.includes(o.parent))bones.push(o.parent)}});
   const geo=cached('crowdSkin',()=>{
     const list=parts.map(o=>{
-      const g=o.geometry.clone();o.updateMatrix();g.applyMatrix4(o.matrix);
+      const g=o.name.startsWith('cfingers')?twinFingers(o.name==='cfingers1'?1:-1):o.geometry.clone();
+      o.updateMatrix();g.applyMatrix4(o.matrix);
+      markTwinPart(g,o.name);
       const n=g.attributes.position.count,indices=new Uint16Array(4*n),weights=new Float32Array(4*n);
       let id=bones.indexOf(o.parent);
       for(let j=0;j<n;j++){weights[4*j]=1;indices[4*j]=id}
@@ -1702,7 +1899,6 @@ import * as T from 'three'
 import {V,C,group,mesh,ell,pipe,surface,rand,mix,sm,sin,cos,abs,pow,sqrt,max,PI,TAU} from './dollForm.js';
 import {foundation,parting,lock} from './hairLocks.js'
 import {hairMaterial} from './hairMaterial.js'
-const gold=[0xc08843,0x884d22,0xe1b061,0xfbd681,0xac763c,0xeabb69,0x724122];
 const red=0x720d1d,rim=0xcfaa6b;
 export function bow(size,low,shade=red){
   const G=[ell(0,0,0,.19,.22,.183,shade,low?6:18)];
@@ -1940,62 +2136,95 @@ function gravity(){
  return out
 }
 
-// The distant chorus keeps a light, shared skinned mesh.
-function smallLock(points,width,c,n=9){
+// Low detail only. Swept ribbons carry a continuous fibre UV, including
+// around the seam. Reserve most sections for the lit front two ringlets.
+function smallLock(points,width,c,n,m=5,flat=.72){
  const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)))
- curve.arcLengthDivisions=n*3
+ curve.arcLengthDivisions=n*4
  const {normals,binormals}=curve.computeFrenetFrames(n,false)
  const centers=curve.getSpacedPoints(n)
- return surface(n,5,(u,v,i)=>{
-   const a=v*TAU+u*.88,s=width(u)*(.97+.048*cos(a*5))
-   return centers[i].clone().addScaledVector(normals[i],s*cos(a)).addScaledVector(binormals[i],.87*s*sin(a)).toArray()
- },(x,y,z,i)=>{
-   const v=Math.floor(i/(n+1))/5,u=(i%(n+1))/n
-   return C(c).multiplyScalar((.84+.17*cos(v*TAU*5+.56*sin(7.4*u))+.07*sin(v*87))*(.61+.39*sm(-103,-25,y)))
- },true)
+ const axis=(i,a,k)=>normals[i].clone().multiplyScalar(cos(a)).addScaledVector(binormals[i],k*sin(a))
+ const phase=(u,v)=>v*TAU+u*1.6+.23*sin(7*u)
+ return surface(n,m,(u,v,i)=>centers[i].clone().addScaledVector(axis(i,phase(u,v),flat),width(u)).toArray(),
+   (x,y,z,i)=>{
+     const v=Math.floor(i/(n+1))/m,u=(i%(n+1))/n
+     const shadow=.58+.42*sm(0,.31,u)*sm(1.05,.8,u)
+     return C(c).multiplyScalar((.82+.18*cos(v*TAU*3+.56*sin(7.4*u))+.1*sin(v*TAU))*shadow)
+   },true,(x,y,z,u,v)=>axis(Math.round(u*n),phase(u,v),1/flat).normalize().toArray())
 }
 function smallCrown(){
- const out=[surface(20,8,(u,v)=>{
-   const a=(u-.5)*TAU,b=(2.57-1.48*sm(-.08,.9,cos(a)))*v
+ const out=[surface(18,7,(u,v)=>{
+   const a=(u-.5)*TAU,b=(2.57-1.51*sm(-.08,.86,cos(a)))*v
    return [60.6*sin(a)*sin(b),1.7+68.37*cos(b),-2+57.6*cos(a)*sin(b)]
- },0x965424,true)]
- for(let i=0;i<14;i++){
-   const a=TAU*i/14,edge=2.56-1.46*sm(-.03,.91,cos(a))+.091*cos(5*a)
-   const line=Array.from({length:11},(_,j)=>{
-     const b=edge*j/10,f=a+.096*sin(b*3+.51*i*.18)+.14*(1-j/10)+.13*sin(a*3)*sm(.24,.97,j/10)
-     const end=sm(.81,1,j/10)
-     return [(60.4-10*end)*sin(f)*sin(b)-8.7*cos(b),1.4+(68.44-5*end)*cos(b),-1.2+(57.33-9*end)*cos(f)*sin(b)]
-   })
-   out.push(smallLock(line,t=>(1.13+14*pow(sin(t*edge),.73))*sm(1.01,.87,t),gold[(i*7+Math.floor(i*.61))%6],8))
+ },0x6c361a,true)]
+ for(const side of [-1,1]){
+   const fringe=side>0?
+    [[-11,54,35],[-6,52,41],[2,42,50],[15,32,51],[29,29,45],[40,31,37],[48,33,28],[55,20,17],[53,8,17]]:
+    [[-10,54,35],[-17,52,40],[-22,43,46],[-26,32,46],[-34,24,43],[-41,25,36],[-48,31,27],[-54,21,21],[-50,10,19]]
+   const ridge=[[0,66,-16],[9*side,68,-17],[23*side,65,-18],[38*side,58,-20],[49*side,45,-23],[56*side,31,-24],[59*side,13,-21],[55*side,0,-15],[48*side,-10,-11]]
+   for(let j=0;j<5;j++){
+     const v=j/4
+     const guide=fringe.map(([x,y,z],k)=>{
+       const [a,b,c]=ridge[k],s=sin(PI*v)*sin(PI*k/8)
+       const X=mix(x,a,v)+9*s*side,Y=mix(y,b,v)+11*s,Z=mix(z,c,v)+9*s
+       const scalp=2.3+66.81*sqrt(max(0,1-(X/59.9)**2-((Z+2)/56.86)**2))
+       return [X+side*1.28*sm(3,0,k),k===0?scalp:k<4?max(Y,scalp+2.2):Y,Z]
+     })
+     out.push(smallLock(guide,t=>(j===0?8.41:11.3)*sm(-.05,.19,t)*sm(1.01,.72,t),
+        [0xc88b49,0x9f612b,0xdb9e51,0x9e5a2b,0xb27637][j],j?11:16,j?4:6))
+   }
+   for(let j=0;j<4;j++){
+     const a=mix(1.47,2.99,j/3)
+     const line=Array.from({length:9},(_,k)=>{
+       const b=2.18*k/8,f=side*(a+.16*sin(2.9*b+.76*j))
+       return [60.7*sin(f)*sin(b),1.7+68.9*cos(b),-2+57.7*cos(f)*sin(b)]
+     })
+     out.push(smallLock(line,t=>15*pow(sin(2.16*t),.7)*sm(1.1,.77,t),j%2?0x965322:0xb07837,6,3))
+   }
+   const crest=[[39,35,32],[47,32,32],[52,24,33],[51,13,37],[49,7,40],[45,9,42],[46,14,40],[52,13,33]]
+   out.push(smallLock(crest.map(([x,y,z])=>[side*x,y,z]),t=>3.73*sin(PI*t),0xe2a354,13,4))
  }
- for(let i of [-1,1])for(let v of [0,.5,1]){
-   const guide=[
-     [-10+i*3,62+v*5,23-27*v],[-9+19*i,50+13*v,43-17*v],
-     [-5+23*i,35+20*v+4*i,53-22*v],[-2+35*i,25+18*v+5*i,46-17*v],
-     [47*i,23+18*v,34-13*v],[55*i,15+13*v,21-11*v],[55*i,5+v*8,28-13*v],
-     [48*i,7+v*7,34-11*v],[50*i,13+v*5,33-7*v]
-   ]
-   out.push(smallLock(guide,t=>9.1*pow(sin(PI*t),.44)+.43,gold[v===.5?1:4]))
- }
+ out.push(smallLock([[-10,54,33],[-10,46,45],[-3,36,53],[7,29,55],[17,26,51],[27,28,46],[40,30,35]],
+   t=>5.3*sm(-.09,.43,t)*sm(1.01,.67,t),0xad6a37,14,5))
  return out
 }
 function smallRinglets(i){
  const r=rand(i*390+12),out=[]
  for(let j=0;j<5;j++){
-   const a=mix(.925,3.14,j/4.65),depth=52+(j%2)*7.4
-   const h=91+21*r()+5.1*sin(j*3.1),twists=(1.13+.6*r())*TAU
+   const a=mix(1.045,3.02,j/4.4),depth=54+(j%2)*5.1
+   const h=98+17*r()+4.7*sin(j*3.1),twists=(1.06+.42*r())*TAU
    const line=Array.from({length:24},(_,k)=>{
-     const u=k/23,q=sm(.04,.85,u),f=twists*u+j*.87,ring=(8.4+4.3*q)*sin(u*.5*PI+.44)
-     const rad=depth+7+ring*cos(f)+3.5*q-20*sm(.19,0,u)
-     const lateral=ring*sin(f)
-     return [i*(rad*sin(a)+lateral*cos(a)-46),(j%2)*5+5-h*u+2.7*sin(1.31*f)+8*sm(.19,0,u),rad*cos(a)-lateral*sin(a)-7]
+     const u=k/23,q=sm(.04,.85,u),f=twists*u+j*.87+i*.73,ring=(8.3+4.2*q)*sin(u*.5*PI+.4)
+     const rad=depth+8.1+ring*cos(f)+2.7*q-17*sm(.26,0,u)
+     const lateral=ring*sin(f),x=rad*sin(a)+lateral*cos(a)
+     const X=j?x:mix(52+3*sin(u*10),max(47,x),sm(.02,.41,u))
+     const z=rad*cos(a)-lateral*sin(a)
+     return [i*(X-46),14-h*u+2.7*sin(1.31*f),z-7]
    })
-   out.push(smallLock(line,t=>(10.3*pow(max(0,1-t*t*t),.64)+.34)*sm(-.01,.115,t),gold[(j*5+2)%7],13))
+   const w=j?10.86:8.24
+   out.push(smallLock(line,t=>(w*pow(max(0,1-t*t*t),.87)+.079)*sm(-.07,.16,t),
+     [0xd29244,0xad6834,0xb57b40,0xb46b28,0x995927][j],j<2?21:11,j<2?5:4))
+   if(j<2){
+     const guide=line.map(([x,y,z],k)=>{
+       const u=k/23,f=u*9.7+1.2*i+2.34*j
+       return [x+i*(5.2+5.3*sin(f)),y+5*u-2.5*cos(f),z+4.6+4.26*cos(f)]
+     })
+     out.push(smallLock(guide,t=>2.35*sm(-.05,.22,t)*sm(.99,.61,t),0xe4af63,17,3))
+     if(!j)for(let side of [-1,1]){
+       const fly=guide.map(([x,y,z],k)=>V(x+i*side*(3.6+2.5*sin(k*.47)),y-3.6*side,z+2.6*sin(k*.59+i)))
+       const path=new T.CatmullRomCurve3(fly)
+       out.push(surface(20,1,(u,v)=>{
+         const p=path.getPoint(u)
+         p.z+=3.7;p.x+=(v-.5)*1.21*sin(PI*u)
+         return p.toArray()
+       },side>0?0xcd934a:0xa46132))
+     }
+   }
  }
  return out
 }
 
-export function hairRig(head,A,low){
+export function hairRig(head,A,low,seed=0){
  const q=low?'c':'h',curls=[],mat=low?A.skin:hairMaterial()
  const spill=group(head,0,0,0,'Loose strands in reverse gravity')
  if(!low)mesh(spill,mat,'Gravity curls',gravity)
@@ -2003,8 +2232,14 @@ export function hairRig(head,A,low){
  for(let i of [-1,1]){
    const anchor=group(head,i*46,16,7,'Ringlet roots')
    const curlsMesh=mesh(anchor,mat,q+'ringlets'+i,()=>low?smallRinglets(i):ringlets(i))
-   curls.push({i,anchor,dress:low?null:dressCurls(curlsMesh,i)})
+   const bias=low?sin(seed*5.23+2.04*i):0
+   curls.push({i,anchor,bias,dress:low?null:dressCurls(curlsMesh,i)})
    const clip=group(head,54*i,30,low?35:37,'Velvet ribbon');clip.rotation.set(0,i*.58,-.28*i);
+   if(low){
+     clip.rotation.z+=.22*bias
+     clip.position.y+=bias*2.62
+     anchor.scale.y+=.068*bias
+   }
    mesh(clip,A.silk,q+'bow',()=>bow(19,low))
    if(!low)mesh(clip,A.brass,'Seed-pearl bow pin',()=>{
      const p=[ell(0,0,3,3.7,4.33,.84,0xbf8b4e,14),ell(0,0,3.69,2.33,2.93,1.16,0x63131f,15)];
@@ -2021,14 +2256,14 @@ export function hairRig(head,A,low){
      spill.scale.y=(.958-.035*s.walk)*s.crawl;
      spill.rotation.y=.115*s.walk*sin(s.stride)
    }
-   for(const {i,anchor,dress} of curls){
+   for(const {i,anchor,bias,dress} of curls){
      if(dress){dress(s);continue}
      const turn=.24*s.hair,air=.15*s.walk*sin(s.stride);
      anchor.position.set(i*46*cos(turn)+7*sin(turn),16,7*cos(turn)-i*46*sin(turn));
      // As the head tilts forward, the hanging locks lag before they
      // settle against the collar, leaving clearance for the turning hand.
      const settle=s.winding ? sm(78.45,79.4,s.time)*(1-sm(81.79,82.6,s.time)) : 0;
-     anchor.rotation.set(-.17*s.hair*(.86+i*.14)-air-.071*settle,turn,i*.017+.189*s.hair,'YXZ');
+     anchor.rotation.set(-.17*s.hair*(.86+i*.14)-air-.071*settle+.067*bias,turn,i*.017+.189*s.hair+.084*bias,'YXZ');
    }
  }}
 }
@@ -2121,7 +2356,7 @@ function blush(x,y,z){
 function plates(head,jaw,A,low){
  const r=[],prefix=low?'small':'hero';
  const angles=[0,Math.asin(mn/56),.391,Math.asin(mx/56),1.16,PI];
- const counts=low?[4,5,5,4,9]:[23,22,22,18,29];
+ const counts=low?[5,5,5,4,6]:[23,22,22,18,29];
  const wave=(k,t,m,side)=>{
   if(k===0||k===5||t===0)return 0;
   let a=(k*51+m*5+side),q=t*7;
@@ -2129,10 +2364,12 @@ function plates(head,jaw,A,low){
   return (.042*piece*sin(a-1.35)+.114*t*sin(a)+(.017+.04*sm(.05,.5,t))*t*sin(q*5+a)+.009*sin(107*t+a)*sin(PI*t))*sin(PI*t*1.3)
  };
  for(let sign of [-1,1])for(let k=0;k<5;k++)for(let m=0;m<3;m++){
-   const isJaw=m==2,front=k<4,n=counts[k],h=low?[11,11,8][m]:[63,44,34][m];
+   const isJaw=m==2,front=k<4,n=counts[k],h=low?[14,10,7][m]:[63,44,34][m];
    const part=group(isJaw?jaw:head,...(isJaw?[0,18,5]:[0,0,0]),'China '+sign+' '+k+' '+m);
    let key=prefix+'shell'+sign+'_'+k+'_'+m;
    let shape=(u,v)=>{
+     // Reuse the back-of-head budget along the eye and jaw openings.
+     if(low)v=m===2?v+.53*v*(1-v):m===1?v-.64*v*(1-v):mix(v,.5-.5*cos(v*PI),.53);
      let t=m==0?1-v:m==1?v:0;
      let a=mix(angles[k]+wave(k,t,m,sign),angles[k+1]+wave(k+1,t,m,sign),u);
      if(m==2)a+=mix(wave(k,1,0,sign),wave(k+1,1,0,sign),u)*v;
@@ -2149,14 +2386,10 @@ function plates(head,jaw,A,low){
      }
      return xyz(sign*a,y);
    };
-   const tint=low&&front?(x,y,z)=>{
-     const X=abs(x),c=blush(x,y,z),d=X-E,u=y-Y-.42*d/12.4;
-     const rim=sqrt(sq(d/12.6)+sq(u/(u>0?7.84:6.29)));
-     const lid=exp(-sq((rim-1)*2.47));
-     const mouth=sm(14.7,6.8,X)*sm(4.5,1,abs(y-lipLine(x)));
-     const socket=exp(-sq(rim*.71))
-     return c.lerp(C(0x321019),mouth*.91).multiplyScalar((1-.848*lid)*(1-.83*socket))
-   }:blush;
+   // Sparse interpolated paint bleeds into the lips and nostrils. Only the
+   // diffuse undercoat is vertex painted here. Detail follows the rest pose.
+   const tint=low&&front?(x,y,z)=>C(china).lerp(C(0x9e4337),.43*bell(abs(x)-30,y+19,11.7,9.8))
+       .multiplyScalar(1-.34*sm(13,35,y)-.29*sm(32,52,abs(x))):blush;
    const skin=mesh(part,A.plates,key,()=>surface(n,h,shape,tint,sign<0,norm));
    if(!low&&isJaw&&k<2){
      const p=skin.geometry.attributes.position,open=p.clone();
@@ -2198,10 +2431,12 @@ function eyeAssembly(head,A,sign,low){
  const ball=group(eye),lid=group(eye);
  const q=low?'d':'h';
  if(low){
-   mesh(ball,A.skin,'farEye',()=>[
-     ell(0,0,0,R,R,R,0x716661,12,9),ell(0,0,11.03,8.34,8.61,3.2,0x111320,11,8),
-     ell(0,0,13.1,4.32,4.32,1.36,0x070610,8,5),ell(-1.9,2.13,14.12,.89,.89,.51,0xffebcd,6,4)
-   ]);
+   // A single continuous cornea, turned by the existing glass-eye pivots.
+   // The moving catchlight now clears the dome without a second white bead.
+   mesh(ball,A.skin,'farEye',()=>surface(16,8,(u,v)=>{
+     let a=TAU*u,b=v*(1.12+.64*v);
+     return [R*cos(a)*sin(b),R*sin(a)*sin(b),R*cos(b)+.49*exp(-sq(b/.42))]
+   },0xffffff,true,(x,y,z)=>V(x,y,z).normalize().toArray()));
  }else{
    mesh(ball,A.sclera,'sclera',()=>{
      let a0=Math.asin(7.19/R);
@@ -2227,6 +2462,13 @@ function eyeAssembly(head,A,sign,low){
    (x,y,z)=>C(0xe6c4a5).lerp(C(0x744545),sm(5,-3,y)*.81).multiplyScalar((low?.52:1)*(1-.25*sm(5,12,abs(x))))));
  mesh(lid,A.inner,q+'lashes'+sign,()=>{
    const N=low?0:75,rr=rand(sign*793+91),parts=[pipe(Array.from({length:19},(_,i)=>contour(.01+.98*i/18,0)),t=>.23+.34*sin(t*PI),0x241413,low?9:24,low?3:6)];
+   if(low)for(let i=0;i<19;i++){
+     const u=(i+.33+.34*rr())/19,[x,y,z]=contour(u,0);
+     const w=.19+.17*rr(),sweep=sign*(.72+.73*rr())+.079*x;
+     const size=(2.7+2.3*(.5+(u-.5)*sign))*(.62+.51*rr());
+     parts.push(surface(1,2,(t,v)=>[x+(t-.5)*2*w*(1-v)+sweep*v,
+       y-.43*v+size*.32*v*v,z+size*v-.11],0x221514));
+   }
    for(let i=0;i<N;i++){
      const cluster=Math.floor(i/3),pitch=.41*sin(cluster*2.317);
      let u=(3*cluster+1.42+pitch+.48*(i%3-1)+.412*(rr()-.5))/N,[x,y,z]=contour(u,0),k=sign*(u-.5)+.5,g=(2.36+k*2.97)*(.61+.37*rr()+.082*sin(cluster*1.63));
@@ -2237,13 +2479,10 @@ function eyeAssembly(head,A,sign,low){
  });
  const detail=mesh(head,A.inner,q+'brow'+sign,()=>{
      let out=[];
-     for(let i=0;i<(low?1:0);i++){
-       let line=t=>{
-         let x=sign*(9.7+t*(25.41+.3*i)),y=9.62+4.62*sin(.19+t*2.77)-t*3.34+sign*.89+(i-1.5)*.46*(1-t*.58);
-         let a=Math.asin(x/spline(profile,y)[0]);let p=xyz(a,y);p[2]+=low?.67:.096;return p;
-       };
-       out.push(pipe(Array.from({length:14},(_,j)=>line(j/13)),t=>(low?.94:.094)*pow(sin(PI*t),.48),i%2?0xba7449:0x965535,low?7:21,4))
-     }
+     if(low)out.push(pipe(Array.from({length:13},(_,j)=>{
+       const t=j/12,a=mix(.182,.628,t),y=eyeArc(a,false)-.19;
+       const p=xyz(sign*a,y);p[2]+=.21;return p
+     }),t=>.36*pow(sin(PI*t),.48),0x4e221b,12,3));
      for(let i=0;i<(low?0:17);i++){
        let u=(i+.5+.17*sin(i*4.63))/17,a=mix(.213,.62,u),y=eyeArc(a,false)-.28,[x,_,z]=xyz(sign*a,y);
        out.push(pipe([[x,y,z],[x+sign*(u-.2)*.6,y-.59,z+.31],[x+sign*(u*1.15-.24+.19*sin(4*i)),y-1.12-.37*cos(8.1*i),z+.42]],t=>.093*(1-t),0x542622,5,4))
@@ -2341,10 +2580,15 @@ export function headRig(spine,A,low){
  const aperture=low?null:throat(head,jaw,A);
  const damage=low?null:failureRig(head,jaw,A,a=>V(...xyz(a,jawEdge(a))));
  mesh(head,A.inner,q+'cavity',()=>[
-   ell(0,1,-13,48,54,34,0x070404,low?10:36),
-   ell(0,-24,8,31.5,12.4,28.4,0x0c0402,low?9:28),
-   ...[-1,1].map(i=>ell(i*E,Y,8,16.8,14.5,10.8,0x130b0b,low?8:23))
+   ell(0,1,-13,48,54,34,0x070404,low?8:36),
+   ell(0,-24,8,31.5,12.4,28.4,0x0c0402,low?7:28),
+   ...(low?[]:[-1,1].map(i=>ell(i*E,Y,8,16.8,14.5,10.8,0x130b0b,23)))
  ]);
+ if(low)mesh(head,A.inner,'dThroat',()=>surface(19,2,(u,v)=>{
+   const a=(u-.5)*2.58,y=jawEdge(a)+1.6-9*v;
+   const [x,,z]=xyz(a,y);
+   return [.94*x,y,z-4.9-2.6*sin(PI*v)]
+ },0x110506));
  if(!low){
    mesh(head,A.inner,'aperture',()=>[
      ...[-1,1].map(i=>surface(38,9,(u,t)=>{
@@ -2391,8 +2635,13 @@ import * as T from 'three';
 import surface from './dollSurface.glsl';
 import {stressLines} from './fracture.js';
 import {makeMarks} from './enamelMarks.js';
+import {twinMaterial} from './twins.js';
 let fractureMap,marksMap;
-const uniforms={practicals:{value:new T.Vector4(1,1,1,0)},failure:{value:0}};
+// The inner painted ring yields to the aperture in two catches. Shared
+// only by the hero surfaces, so the distant figures keep their own glass.
+const darkAdaptation={value:new T.Vector2()};
+export function stare(pupil,tarnish){darkAdaptation.value.set(pupil,tarnish)}
+const uniforms={darkAdaptation,practicals:{value:new T.Vector4(1,1,1,0)},failure:{value:0}};
 // Track both pinches in metres. Screen-space AO cannot see the supporting
 // hand on the far side of a sleeve, or the gap inside each brass petal.
 const pads={value:Array.from({length:8},()=>new T.Vector4())};
@@ -2453,7 +2702,7 @@ const glaze = {
       float radius2=length(glassXY*vec2(.077,.159));
       float rim=smoothstep(.67,1.11,radius2);
       float wisp=enamelNoise(glassXY*vec2(.34,3.14))-.5;
-      diffuseColor.rgb*=vec3(1.,.995,.987)-rim*vec3(.29,.397,.417)+.044*wisp;
+      diffuseColor.rgb*=(vec3(1.,.995,.987)-rim*vec3(.29,.397,.417)+.044*wisp)*(1.-.837*darkAdaptation.y);
       float stain=enamelNoise(glassXY*.34)*.39+enamelNoise(glassXY*3.8)*.12;
       diffuseColor.rgb*=mix(vec3(.898,.918,.93),vec3(.631,.393,.275),
         smoothstep(6.,12.5,join)*(.51+stain));`,
@@ -2531,7 +2780,7 @@ const glaze = {
       float micro=enamelNoise(vec2(t*4.57+.77*sin(t*.82+11.*r),r*12.47));
       float whirl=enamelNoise(vec2(t*.744+.68*cos(14.*r),r*18.6));
       vec3 pigment=mix(vec3(.001,.006,.025),vec3(.093,.246,.373),f*.42+line*.54);
-      float core=.432+.016*(f-.5)+.016*(line-.5);
+      float core=.432+.443*darkAdaptation.x+.016*(f-.5)+.016*(line-.5);
       float tendril=enamelNoise(vec2(t*1.2+2.2*sin(r*8.+.22*t),r*8.));
       float corona=1.-smoothstep(.012,.12,abs(r-.552-.092*tendril));
       float fibers=pow(enamelNoise(vec2(4.92*t+f*2.3,r*2.35)),2.);
@@ -2544,9 +2793,13 @@ const glaze = {
       pigment+=vec3(.59,.281,.057)*suns*(.19+.82*line)*(.937-.472*micro);
       pigment*=1.-outer*.41;
       vec3 vitrum=vec3(.0005,.0009,.0015)+vec3(.002,.009,.014)*smoothstep(.21,.437,r);
-      diffuseColor.rgb=mix(vitrum,pigment,smoothstep(core-.022,core+.009,r)*limbus);
+      float edgeAA=.013+clamp(fwidth(r)*.35,0.,.078);
+      float brass=exp(-pow(abs(r-core-.024)*46.,2.))*(.52+.48*line);
+      pigment+=darkAdaptation.x*brass*vec3(.18,.084,.022);
+      vitrum*=1.-.836*darkAdaptation.x;
+      diffuseColor.rgb=mix(vitrum,pigment,smoothstep(core-edgeAA,core+edgeAA,r)*limbus);
       diffuseColor.rgb*=(1.-.98*practicals.w)*(.40+1.24*(1.-smoothstep(-.76,.52,p.y)));`,
-    'outgoingLight*=1.-.9998*practicals.w;'
+    'outgoingLight*=(1.-.9998*practicals.w)*(1.-.64*darkAdaptation.x);'
   ],
   cornea:['','',
     String.raw`vec3 wNormal=inverseTransformDirection(normal,viewMatrix);
@@ -2563,6 +2816,7 @@ const glaze = {
       float rimCatch=smoothstep(.31,.62,length(viewN.xy));
       float apron=smoothstep(.16,.43,-viewN.y)*(1.-smoothstep(.46,.71,-viewN.y));
       float glow=.046+.084*rimCatch+.089*apron;
+      spots+=blink*darkAdaptation.y*(vec3(.116,.153,.212)*dust+vec3(1.91,1.97,2.08)*sharp);
       spots+=practicals.z*glow*vec3(.49,.57,.68);
       vec3 flame=normalize(vec3(-1.87,.38,-3.52)-eyeWorld);
       float fleck=length(mirror-flame);
@@ -2619,6 +2873,17 @@ glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  roughnessFactor-=.09*eyelidLine;
  float irisStain=exp(-pow(length((face-vec2(24.,-13.6))/vec2(11.,2.8)),2.));
  diffuseColor.rgb*=1.-irisStain*vec3(.14,.17,.084)*paintedFace;
+ // Surface dirt catches in the unglazed seam below the glass, down to
+ // the capillary seams of the cheek. The marks live in fired millimetres.
+ float patina=darkAdaptation.y*paintedFace;
+ float speckle=enamelNoise(finePos.xy*vec2(.67,.124));
+ float socketArc=length(around/vec2(15.3,10.13));
+ float hollow=1.-smoothstep(.72,1.64,socketArc+speckle*.143);
+ float rivulet=abs(around.x+1.71*sign(finePos.x)+.167*around.y+1.14*speckle+.16*sin(around.y*1.94));
+ float seep=(1.-smoothstep(.21,1.33,rivulet))*smoothstep(6.,11.,-around.y)*(1.-smoothstep(17.,25.,-around.y));
+ float frost=patina*clamp(hollow+.48*seep+.32*irisStain,0.,1.);
+ diffuseColor.rgb*=1.-frost*vec3(.87,.923,.885);
+ roughnessFactor-=.105*seep*patina;
  float corner=length((face-vec2(14.35,-30.+finePos.x*.07))/vec2(2.5,1.48));
  diffuseColor.rgb*=1.-exp(-corner*corner)*.52*paintedFace;
  float paintLips=(1.-smoothstep(.61,1.,length((face-vec2(0.,-34.45))/vec2(14.,4.8))))*paintedFace;
@@ -2717,7 +2982,7 @@ const hero={
   inner:satin('carving',{roughness:.86,side:T.DoubleSide,ior:1.18}),
   bear:satin('mohair',{roughness:.88,sheen:.21,sheenColor:0xba8854}),
 };
-const farMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,side:T.DoubleSide});
+const farMat=twinMaterial(()=>marksMap??=makeMarks());
 const crowd=Object.fromEntries(Object.keys(hero).map(k=>[k,farMat]));
 export const materials=low=>low?crowd:hero;
 export function tuneDoll(tree,fire,room,retreat,fracture){
@@ -2733,6 +2998,7 @@ export function tuneDoll(tree,fire,room,retreat,fracture){
 varying vec3 finePos;
 varying vec2 fineUV;
 varying vec3 eyeWorld;
+uniform vec2 darkAdaptation;
 uniform vec4 practicals; // tree, hearth, room, retreat
 uniform float failure;
 float enamelHash(vec2 p) {
@@ -3422,7 +3688,8 @@ precision highp float;
 in vec2 st;
 out vec4 frag;
 uniform sampler2D beauty,depthMap,halo,shadeMap,aureole;
-uniform float printGrade,jump;
+uniform float printGrade,jump,spread,reflex;
+uniform vec3 coneOrigin,coneAxis;
 uniform vec2 px,plane,travel,tanFov,fireScreen;
 uniform float lens,focus,aperture,black,exposure,torch,fire,clock,ao,scale,fadeEye,edge;
 float getDepth(vec2 uv){
@@ -3485,33 +3752,44 @@ void main(){
    float f=(float(i)+.5)/float(n);
    vec2 x=uv+px*r*sqrt(f)*b+travel*(f-.5);
    vec3 col=texture(beauty,x).rgb;
-   float w=1.+min(5.,filmLuma(col)*.37);
+   float w=1.+min(2.,filmLuma(col)*.27);
    w*=mix(1.,smoothstep(.78,.94,getDepth(x)/z),step(lens,1.));
    c+=col*w; ww+=w;
    b=mat2(-.7374,-.6755,.6755,-.7374)*b;
   }
   c/=ww;
  }else if(edge>.5)c=fineEdge(uv,c);
- if(ao>.01&&z<14.&&r<3.) c*=contact(uv,z);
+ if(ao>.01&&z<14.&&r<4.)c*=mix(contact(uv,z),1.,smoothstep(1.8,4.,r));
  vec3 heat=texture(aureole,uv).rgb;
  // The wide component only takes energy from highlights above scene white.
  c+=texture(halo,uv).rgb*.088+min(heat,vec3(1.75))*vec3(.064,.045,.034);
  vec2 a=(2.*uv-1.)*tanFov;
- float cone=length(a-vec2(.016,-.04));
- // Integrate the near coaxial scattering up to the first opaque surface.
- if(torch>.001){
+ // Integrate scattering from the lens of the carried lamp to the
+ // visible surface along this pixel's ray. Close fingers cannot glow.
+ if(torch>.001&&z>max(0.,-coneOrigin.z)){
    float beam=0.;
-   for(int i=0;i<12;i++){
-    float d=(float(i)+.55)*min(z,9.)/12.;
-    float scatter=exp(-d*.22)/(1.+d*.65);
-    float b=length(a+vec2(-.058,.089)/d);
-    beam+=scatter*(1.-smoothstep(.087,.304,b))*min(z,9.)/12.;
+   float nearD=max(0.,-coneOrigin.z),h=(min(z,8.)-nearD)/16.;
+   for(int i=0;i<16;i++){
+    float d=nearD+(float(i)+.5)*h;
+    vec3 p=vec3(a,-1.)*d-coneOrigin;
+    float along=max(.0001,dot(p,coneAxis));
+    float r2=max(0.,dot(p,p)-along*along);
+    float radius=.017+spread*along;
+    float rho=r2/(radius*radius);
+    float w=exp(-d*.26)/(1.+along*.56);
+    beam+=w*(.8*(1.-smoothstep(.026,.86,rho))+.2*(1.-smoothstep(.17,1.96,rho)))*h;
    }
-   c+=vec3(.89,.885,.79)*beam*.019*torch;
+   c+=vec3(.93,.922,.866)*beam*.0167*torch;
  }
  c*=1.-.185*smoothstep(.145,.51,dot(st-.5,st-.5));
  float lid=abs(uv.y-.5)*2.+pow(abs(uv.x-.5),2.)*.61;
  float open=1.-smoothstep(fadeEye-.22,fadeEye+.21,lid);
+ if(reflex>0.){
+   float arch=(uv.x-.497)*(uv.x-.497);
+   float top=1.22-.912*reflex-.486*arch;
+   float bottom=-.19+.419*reflex+.236*arch;
+   open*=smoothstep(bottom-.111,bottom+.103,uv.y)*(1.-smoothstep(top-.128,top+.131,uv.y));
+ }
  // Retain a cool toe on the reflected side of the key without colouring the flames.
  float lower=1.-smoothstep(.015,.255,filmLuma(c));
  c*=mix(vec3(1.),vec3(.857,.937,1.013),lower*.87);
@@ -3529,9 +3807,88 @@ void main(){
  float density=filmLuma(rgb);
  rgb=mix(rgb,vec3(density),.14*smoothstep(.36,.94,density));
  rgb=rgb*(1.+.139*(1.-density)*(density-.157));
+ // Fine, low-contrast grain prevents banding on the dimmest gradients
+ // without adding a moving mask over the image or lifting full black.
  rgb*=open*(1.-black);
  rgb=mix(12.92*rgb,1.055*pow(max(rgb,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),rgb));
+ float dither=fract(52.982*(fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))-.5;
+ rgb+=dither*(.88/255.)*smoothstep(.0,.015,filmLuma(rgb));
  frag=vec4(rgb,1.);
+}
+````
+
+## src/footing.js
+
+````js
+import {v,clamp,mix,smooth as S,fade,TAU} from './atelier.js'
+
+// Heel strikes are shared by the walking pose and the room recording. A
+// half stride ends over the loaded foot, the next one starts on that foot.
+export const walks=[
+ [48.96,49.68,50.32,50.86,51.74,52.27,52.99],
+ [92.73,93.34,93.94,94.6,95.29],
+ [128.12,128.83,129.48,130.17,131.05],
+ [177.19,177.71,178.14,178.58,179.08,179.67,180.22,180.76,181.29,181.86,182.43],
+ [193.94,194.54,195.06,195.64,196.09],
+ [198.79,199.57],
+ [204.32,204.98,205.58,206.28,206.88,207.47,208.09,208.76,209.39,210.04,210.53,211.08,211.56,212.29,212.93,213.45,214.04,214.66,215.24],
+ [270.38,270.85,271.34,271.82,272.26],
+ [273.42,273.95,274.51,275.13,275.62]
+]
+const {cos,sin,PI,min,max,abs}=Math
+function rate(x,y,z,dt,ds){
+ const a=(y-x)/dt,b=(z-y)/ds
+ return a*b>0?2*a*b/(a+b):0
+}
+// Interpolate eye positions with continuous velocities. The tangents
+// vanish at a reversal and where the actor has reached a fixed mark.
+export function passThrough(track,i,t,c){
+ const a=track[i],b=track[i+1],dt=b.t-a.t,u=clamp((t-a.t)/dt)
+ if(!((t>=47&&t<56)||(t>125.4&&t<135)||(t>168.7&&t<184.1)||(t>=191.98&&t<216.65)||(t>270&&t<272.69)))return
+ const l=track[i-1],r=track[i+2]
+ for(const axis of ['x','z','y']){
+   const x=a.pos[axis],y=b.pos[axis]
+   const m=rate(l.pos[axis],x,y,a.t-l.t,dt)
+   const n=rate(x,y,r.pos[axis],dt,r.t-b.t)
+   c.position[axis]+=u*(1-u)*dt*((1-u)*m-u*n)
+ }
+}
+export function bearing(t){
+ for(let n=0;n<walks.length;n++){
+  const walk=walks[n],end=walk.length-1
+  if(t<walk[0]-.31||t>walk[end]+.34)continue
+  let i=0
+  while(i<end-1&&t>=walk[i+1])i++
+  const phase=i+(t-walk[i])/(walk[i+1]-walk[i])
+  const force=fade(t,walk[0]-.31,walk[0]+.18,walk[end]-.09,walk[end]+.34)
+  const down=cos(TAU*(phase-.064))
+  const weight=sin(PI*(phase+.18))
+  const strength=[1,.48,.51,1.04,.93,.71,.91,.81,.5][n]*force
+  return {n,phase,force,shift:.022*strength*weight,lift:strength*(.003-.012*down-.0034*cos(TAU*2*(phase-.026))),
+    roll:.009*strength*sin(PI*(phase-.135)),nod:.0027*strength*sin(TAU*(phase-.149))}
+ }
+ return null
+}
+export function breathe(F,t,heading){
+ const c=F.camera,walk=F.foot=bearing(t)
+ if(F.reduce||t>=291.9||(t>239.4&&t<245))return [0,0]
+ const k=t>=245?t-245:t
+ const full=fade(k,0,2,47,49)
+ const scare=fade(t,145,152,165.52,166.94)+fade(t,168.78,169.67,182.25,184.55)+fade(t,192.62,193.7,216.22,217.56)+fade(t,224,225.3,235.6,238.89)
+ const air=sin(k*1.672-.59+.17*sin(k*.66))*(.0042*full+.0015)+scare*(sin(t*3.51)*.0038+.0025*sin(t*2.822))
+ const still=1-S(290.45,291.84,t)
+ c.position.y+=((walk?.lift??0)+air)*still
+ const right=(walk?.shift??0)+(.0011+.002*full)*sin(k*.824)*still
+ c.position.x+=cos(heading)*right;c.position.z-=sin(heading)*right
+ c.position.z+=air*.74
+ const startle=fade(t,168.039,168.28,168.46,169.48)
+ const recoil=fade(t,189.74,189.935,190.18,190.74)
+ const flinch=fade(t,218.29,218.477,218.58,219.36)
+ c.position.z+=.043*startle+.043*recoil-.018*flinch
+ c.position.x+=-.045*startle+.022*flinch
+ c.position.y+=.03*startle+.009*recoil
+ return [(walk?.nod??0)-.27*air+.032*startle+.017*recoil+.022*flinch,
+  (walk?.roll??0)+.0014*sin(k*.92)*still+.043*startle-.021*recoil+.046*flinch]
 }
 ````
 
@@ -4064,6 +4421,8 @@ export function hairMaterial(){
 
 ````js
 import * as T from 'three'
+import {torchGrip} from './torchGrip.js'
+import {brace} from './brace.js'
 import {v,clamp,mix,smooth as S,fade} from './atelier.js'
 import {windHand,tintPads} from './winding.js'
 import {seatHands} from './seating.js'
@@ -4293,6 +4652,22 @@ function rest(k,t){
  const pose=kind(lap.fingers.map(([s,a,b,c],i)=>[s*(1+tense*.29),a+lift*(.6+.21*i),b+lift,c+.4*lift]),lap.thumb)
  return aimed(p,q,pose)
 }
+// Stretch cold fingers in the firelight before they settle on the wool.
+function wake(k,t){
+ const wait=rest(k,t),at=t-(k<0?0:.46)
+ const u=fade(at,8.24,10.67,12.67,16.31),turn=fade(at,9.63,11.35,12.23,14.69)
+ if(!u)return wait
+ const near=k===-1
+ const y=.761+(near?.057:.009)+.012*sin(at*1.38)
+ const p=v(k*(.189+.026*turn),y,2.928-(near?.049:0)+.017*cos(at*1.99))
+ const q=rotate(.253+.17*turn,k*(.099+.122*turn),-k*(1.37+turn*1.263))
+ const fingers=soft.fingers.map(([s,a,b,c],j)=>{
+    const w=fade(at,9.31+j*.069,10.46+j*.069,11.27,11.89)+.71*fade(at,12.31-j*.076,13.03-j*.069,13.26,14.32)
+    return [s*(1.33-.57*w),a+.19*w,b+.28*w,c+.146*w]
+ })
+ const g=kind(fingers,blend(soft,open,.48*turn).thumb,.047*turn)
+ return cross(wait,aimed(p,q,g),u,.021)
+}
 function branch(t,F){
  const u=fade(t,130.15,131.68,132.896,134.19),b=F.branch
  // Slide onto the right fork of the bough as it lifts away from the lens.
@@ -4353,14 +4728,17 @@ function note(t,present,wait){
  return state
 }
 export function makeHands(scene,actors,present){
- const materials=complexion(),cloth=knitting()
+ const materials=complexion(),cloth=knitting(),lamp=torchGrip(scene)
  const hands=[-1,1].map(k=>({...handForm(scene,k,materials),k,sleeve:sleeve(scene,k,cloth)}))
  function update(F,sitting){
    const {time:t,camera:c}=F
+   const holding=lamp(F)
    for(const hand of hands){
      const {k}=hand
      let state=null,yaw=0
-     if(sitting&&t<270)state=rest(k,t)
+     if(sitting&&t<270)state=wake(k,t>=245?t-245:t)
+     if(t>145&&t<213)state=brace(k,F)
+     if(k===1&&holding)state=holding
      if(k===-1&&t>55.7&&t<63.95||k===1&&t>=59.24&&t<66.89)state=ribbon(k,t,present)
      else if(t>=70.48&&t<=98.76){
        state=doll(k,t,actors.hero,F)
@@ -4374,6 +4752,7 @@ export function makeHands(scene,actors,present){
      hand.root.visible=!!state
      if(!state){hand.sleeve.set(null);continue}
      const {p,q,g}=state
+     yaw=state.yaw??yaw
      hand.root.position.copy(p);hand.root.quaternion.copy(q)
      // Solve an outward-pointing elbow from the shoulder, wrist and upper
      // arm length. Restrict the angle at the wrist to avoid broken silhouettes.
@@ -4384,6 +4763,7 @@ export function makeHands(scene,actors,present){
      // Carry the shoulders with the sideways reach to read the card.
      if(t>=88.22&&t<93.34)shoulder.x+=.258*fade(t,88.22,89.94,91.65,93.34)
      if(sitting)shoulder.lerp(v(k*.237,.884,3.401),t<270?1:S(280.42,282.1,t))
+     if(state.shoulder)shoulder.copy(state.shoulder)
      const line=shoulder.clone().sub(p),d=line.length()
      line.normalize()
      let pole=v(.665*k,-1,-.048).applyAxisAngle(Y,yaw)
@@ -5130,7 +5510,7 @@ export function optics(renderer,camera){
  for(int j=-1;j<=1;j+=2){c+=texture(img,st+float(j)*dir*1.384615).rgb*.316216;
  c+=texture(img,st+float(j)*dir*3.230769).rgb*.070270;}frag=vec4(c,1.);}`,{img:a.texture,dir:null})
  const trace=pass(contact,{depthMap:main.depthTexture,plane:null,tanFov:null})
- const finish=pass(film,{beauty:main.texture,depthMap:main.depthTexture,halo:a.texture,aureole:aura.texture,printGrade:0,jump:0,shadeMap:shade.texture,px:null,plane:null,travel:null,tanFov:null,fireScreen:null,lens:0,focus:2,aperture:1,black:0,exposure:1,torch:0,fire:1,clock:0,ao:1,scale:1,fadeEye:2,edge:0})
+ const finish=pass(film,{reflex:0,coneOrigin:null,coneAxis:null,spread:0,beauty:main.texture,depthMap:main.depthTexture,halo:a.texture,aureole:aura.texture,printGrade:0,jump:0,shadeMap:shade.texture,px:null,plane:null,travel:null,tanFov:null,fireScreen:null,lens:0,focus:2,aperture:1,black:0,exposure:1,torch:0,fire:1,clock:0,ao:1,scale:1,fadeEye:2,edge:0})
  let quality=1,screenSize,prev=null
  function size(q){
   quality=q
@@ -5165,7 +5545,12 @@ export function optics(renderer,camera){
    shift[0]=clamp(motion.x*.13,-.004,.004);shift[1]=clamp(motion.y*.13,-.004,.004)
   }
   prev=p
-  finish(null,{printGrade:fade(t,136,156,243.282,245),jump:S(295.019,295.225,t),px:screenSize,plane:[camera.near,camera.far],travel:shift,tanFov:[fv*camera.aspect,fv],fireScreen:back?[-2,-2]:[fc.x*.5+.5,fc.y*.5+.5],
+  // A soft upper-lid reflex follows the whisper and the rush backwards.
+  // The eye stays open for the reveal itself and throughout manual looks.
+  const flinch=(F.reduce||F.manual)?0:
+    .94*fade(t,168.904,169.014,169.032,169.202)+.82*fade(t,192.982,193.052,193.077,193.24)+
+    .621*fade(t,215.38,215.456,215.487,215.683)
+  finish(null,{reflex:flinch,coneOrigin:F.coneOrigin??v(),coneAxis:F.coneAxis??v(0,0,-1),spread:F.spread??.315,printGrade:fade(t,136,156,243.282,245),jump:S(295.019,295.225,t),px:screenSize,plane:[camera.near,camera.far],travel:shift,tanFov:[fv*camera.aspect,fv],fireScreen:back?[-2,-2]:[fc.x*.5+.5,fc.y*.5+.5],
    lens:12*(1-S(.45,3.9,begin)),focus:F.focus,aperture:F.manual?0:F.aperture,black:F.black,exposure:F.exposure,torch:F.torch,fire:F.fire,clock:t>=245?t-245:t,ao:quality===0?.53:.945,edge:main.samples>0?0:1,scale:main.height/850,fadeEye:mix(-.24,1.57,S(0,2.45,begin))})
   return stats
  }
@@ -5205,14 +5590,18 @@ export function lighting(scene,renderer){
  scene.add(key.target);key.target.position.set(.59,.12,.142)
  key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.002;key.shadow.bias=-.00012;key.shadow.radius=2;key.shadow.camera.near=.52
  const torch=add(scene,new T.SpotLight(0xfff5dd,0,14,.315,.63,1.48))
- torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.normalBias=.002;torch.shadow.bias=-.00014;torch.shadow.camera.near=.018
+ torch.castShadow=true;torch.shadow.mapSize.set(1536,1536);torch.shadow.normalBias=.002;torch.shadow.bias=-.00014;torch.shadow.camera.near=.018
  scene.add(torch.target);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  const rand=rng(104),points=new Float32Array(1700*3)
  for(let i=0;i<points.length;){points[i++]=(rand()-.5)*6.7;points[i++]=rand()*4.6;points[i++]=rand()*7.1-3.4}
  let geom=new T.BufferGeometry();geom.setAttribute('position',new T.BufferAttribute(points,3))
- const dust=new T.Points(geom,new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,uniforms:{t:{value:0},beam:{value:0},warm:{value:1}},vertexShader:`out float alpha;uniform float t,beam,warm;void main(){vec3 p=position;p.x+=.062*sin(t*.46+p.z*7.);p.y+=.13*sin(t*.27+p.x*6.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
- float d=-mv.z;gl_PointSize=clamp(3.8/d,1.,5.);alpha=(warm*.082+beam*.6*(1.-smoothstep(.1,.28,length(mv.xy)/d)))*smoothstep(.03,.75,d);}`,fragmentShader:`in float alpha;out vec4 frag;void main(){frag=vec4(1.,.85,.58,alpha*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5))));}`}))
+ const dust=new T.Points(geom,new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,uniforms:{t:{value:0},beam:{value:0},warm:{value:1},origin:{value:v()},aim:{value:v()},cone:{value:.315}},vertexShader:`out float alpha;uniform vec3 origin,aim;uniform float t,beam,warm,cone;void main(){vec3 p=position;p.x+=.062*sin(t*.46+p.z*7.);p.y+=.13*sin(t*.27+p.x*6.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+ float d=-mv.z;vec3 ray=mv.xyz-origin;
+ float s=dot(aim,ray);
+ float spot=(1.-smoothstep(.17,1.,length(ray-s*aim)/(.02+cone*max(0.,s))))*smoothstep(.02,.32,s);
+ gl_PointSize=clamp((3.8+3.4*beam)/d,1.,7.);
+ alpha=(warm*.082+beam*.58*spot)*smoothstep(.03,.75,d);}`,fragmentShader:`in float alpha;out vec4 frag;void main(){frag=vec4(1.,.85,.58,alpha*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5))));}`}))
  scene.add(dust)
  // The four casters have different clocks. A hand needs the nearby key
  // immediately, but the distant window changes much more slowly.
@@ -5273,6 +5662,10 @@ export function lighting(scene,renderer){
     bounce.color.lerp(new T.Color(0x7faff4),near)
     bounce.intensity=mix(bounce.intensity,.103*upstairs,near)
     sky.intensity*=1-.71*near;scene.environmentIntensity*=1-.84*near
+    const swallow=S(218.449,219.378,t)
+    special.intensity*=1-.67*swallow
+    bounce.intensity*=1-.55*swallow
+    bounce.position.y-=.188*swallow
     key.intensity*=1-.97*near;moon.intensity*=1-.52*near
     sconce.intensity*=1-.72*near
   }else if(t>=236.15&&t<243.275){
@@ -5281,6 +5674,16 @@ export function lighting(scene,renderer){
   else {special.position.set(-.466,.69,1.889+.252*S(270,273,t));special.color.setHex(0xffbb69);special.intensity=.107*room*flick}
   const rushing=1-S(242.93,243.24,t)
   torch.position.copy(camera.position).add(v(.132,-.104,-.08).multiplyScalar(rushing).applyQuaternion(camera.quaternion));torch.target.position.copy(camera.position).add(camera.getWorldDirection(v()).multiplyScalar(3))
+  if(F.flashOrigin&&F.torch>.001){
+    torch.position.copy(F.flashOrigin)
+    torch.target.position.copy(F.flashAim)
+    // Just enough spill from the table to pick out the nail and metal.
+    bounce.position.copy(camera.position).add(v(-.04,.08,-.26).applyQuaternion(camera.quaternion))
+    bounce.intensity=.031*F.torch
+    bounce.color.setHex(0xe1daca)
+    F.coneOrigin=F.flashOrigin.clone().applyMatrix4(camera.matrixWorldInverse)
+    F.coneAxis=F.flashAim.clone().sub(F.flashOrigin).transformDirection(camera.matrixWorldInverse)
+  }
   const beam=fade(t,234.73,238.52,243.13,243.28)
   const lowLamp=fade(t,52,67,157,158)*tree
   if(lowLamp>.0001){
@@ -5293,8 +5696,10 @@ export function lighting(scene,renderer){
   }else{
    torch.color.setHex(0xfff5dd);torch.angle=.315+beam*.111;torch.penumbra=.63+beam*.124
    torch.shadow.camera.near=.038;torch.shadow.bias=-.00012
-   torch.intensity=F.torch*(.012+(14.4-4.6*beam)*Math.pow(rushing,1.48))
+   const closeLight=.61*fade(t,230.12,230.78,231.05,231.7)+.51*fade(t,231.61,232.31,235.34,236.3)
+   torch.intensity=F.torch*(1-closeLight)*(.012+(14.4-4.6*beam)*Math.pow(rushing,1.48))
   }
+  F.spread=Math.tan(torch.angle)
   if(t>295&&t<296){
     // The practicals fall behind her rising head. A narrow cold edge
     // catches the glaze, while fire rakes across the broken lower plate.
@@ -5313,14 +5718,18 @@ export function lighting(scene,renderer){
   if(t>239&&t<243.28){
     // Let the beam pass behind the jaw. The hands occlude its centre.
     const rush=fade(t,242.71,243.156,243.25,243.276)
-    bounce.position.copy(camera.position).add(v(.229,-.193,-.108).applyQuaternion(camera.quaternion))
+    bounce.position.lerp(camera.position.clone().add(v(.229,-.193,-.108).applyQuaternion(camera.quaternion)),rush)
     bounce.color.setHex(0x89a3c9)
-    bounce.intensity=.146*rush
+    bounce.intensity=mix(bounce.intensity,.146,rush)
+    const spill=fade(t,242.94,243.147,243.171,243.23)
+    special.position.lerp(camera.position.clone().add(v(-.339,.036,-.227).applyQuaternion(camera.quaternion)),spill)
+    special.color.lerp(new T.Color(0xded6c6),spill)
+    special.intensity+=.249*spill
     torch.intensity*=(1-.26*rush)*(1-.37*fade(t,239.26,239.51,242.31,242.92))
     torch.color.lerp(new T.Color(0xc9d5e4),.62*fade(t,239,239.51,242.52,242.94))
   }
   const sh=F.torch>.005||t<0
-  const active=t>49&&t<124||t>129&&t<146||t>178&&t<220||t>=270
+  const active=t>8&&t<17||t>49&&t<124||t>129&&t<146||t>178&&t<220||t>=270
   const lower=lowLamp>.0001
   const change=F.seek||lastTorch!==sh||lastLamp!==lower||(!sh&&Math.abs(t-lastShade[0])>1)
   const interval=q>1?.032:q===1?.048:.08
@@ -5349,6 +5758,10 @@ export function lighting(scene,renderer){
   }
   renderer.shadowMap.needsUpdate=updated
   lastTorch=sh;lastLamp=lower
+  if(F.coneAxis){
+    const u=dust.material.uniforms
+    u.origin.value.copy(F.coneOrigin);u.aim.value.copy(F.coneAxis);u.cone.value=F.spread
+  }
   dust.material.uniforms.t.value=flameT;dust.material.uniforms.beam.value=F.torch;dust.material.uniforms.warm.value=room
   dust.geometry.setDrawRange(0,[440,870,1500,1700][q])
  }
@@ -8178,6 +8591,7 @@ export function solstice(scene){
 
 ````js
 import {v,rng,clamp,mix,fade,smooth as S} from './atelier.js'
+import {walks} from './footing.js'
 // All clips are edits from Sound. Time spans refer to the cut MP3 masters.
 const underTree=[1.57,.227,-.22],gift=[1.39,.175,.55],box=[.33,.63,1.884],chair=[.2,.252,-.36]
 const numbers='One Two Three Four Five Six Seven Eight Nine'.split(' ')
@@ -8199,7 +8613,7 @@ function score(){
  const f=(t,s,d,g,p,r=1)=>event(t,'foley',s,d,g,p,r)
  const tap=(t,p,g=.3,r=1)=>{const s=[10.14,10.53,10.912,11.23,11.55,11.89,12.275,12.74,13.26,13.84][Math.floor(R()*10)];f(t,s,.229,g,p,r)}
  const foot=(t,x,z)=>tap(t,[x,.03,z],.4,.54+R()*.1)
- for(let t of [48.96,49.68,50.32,50.86,51.74,52.27])foot(t,.49+.15*(t-49),2.91-.43*(t-49))
+ for(let t of walks[0].slice(0,6))foot(t,.49+.15*(t-49),2.91-.43*(t-49))
  f(14.58,.17,.75,.28,[-.295,.56,1.94])
  f(45.1,9.12,.68,.28,box);f(56.45,4.003,.91,.49,gift)
  f(60.73,3.16,1.5,.61,[1.375,.235,.54],.92);f(62.26,4.67,1.78,.73,[1.361,.22,.503],1.11)
@@ -8208,7 +8622,7 @@ function score(){
  f(79.63,7.33,2.21,.73,[1.39,.646,.67],1.07)
  for(const [at,source,span,level,send] of lines)event(at,'doll',source,span,level,at<100?[1.39,.71,.633]:underTree,1,send)
  f(89.84,4.6,2.03,.26,gift)
- for(let t of [92.73,93.34,93.94,94.6,95.29])foot(t,1.19-.34*(t-92.73),.695)
+ for(let t of walks[1])foot(t,1.19-.34*(t-92.73),.695)
  f(97.42,15.35,2.31,.37,chair,.92)
  event(102.21,"rafters",.274,2.02,1.09,[3.61,1.53,1.13],.86);f(106.98,1.16,1.51,.39,box)
  f(112.86,9.043,.61,.26,box);f(118.64,5.81,1.116,.32,[-.65,.23,.77]);f(120.42,3.59,.85,.19,[-.838,.05,.83])
@@ -8268,6 +8682,18 @@ function score(){
  // backward travel of the observer runs out. Cut its tail with the image.
  event(295.511,'impact',.14,.39,.794,null,.764,0)
  event(295.478,'cracks',7.036,.42,.92,null,.9,0)
+ // Existing felt and heel takes, behind the bright porcelain taps. Keep
+ // each heel strike at its world position as the listener turns away.
+ const soles=[10.14,11.23,12.74,10.53,13.26,11.55]
+ for(const [n,walk] of walks.entries())for(const [i,t] of walk.entries()){
+  if((n===0&&i<6)||n===1)continue
+  const leg=i%2?'heelRight':'heelLeft'
+  const level=[.24,0,.11,.26,.32,.19,.13,.22,.2][n]
+  event(t,'foley',soles[(i+2*n)%soles.length],.229,level,leg,.513+.093*R(),.077)
+ }
+ event(168.24,'foley',4.231,.57,.127,null,.92,.013)
+ event(183.954,'foley',3.614,.56,.139,[-.22,.037,-4.87],.72,.06)
+ event(189.673,'foley',4.03,.72,.151,[-.246,.04,-4.78],.91,.054)
  return events.sort((a,b)=>a.t-b.t)
 }
 const events=score()
@@ -8295,9 +8721,16 @@ export function sound(files){
   const src=context.createBufferSource(),g=context.createGain(),b=buffers[id]
   src.buffer=b;src.playbackRate.value=rate;src.loop=repeat;g.gain.value=gain
   let end=src
+  if(pos==='heelLeft'||pos==='heelRight'){
+   const side=pos==='heelLeft'?-1:1
+   pos=cam.position.clone().addScaledVector(v(1,0,0).applyQuaternion(cam.quaternion),.17*side).toArray()
+   pos[1]=.015
+   const low=context.createBiquadFilter();low.type='lowpass';low.frequency.value=1280
+   end.connect(low);end=low
+  }
   if(pos==='blind'){
-   let side=cam.getWorldDirection(v());const sign=side.x>0?-1:1
-   pos=cam.position.clone().add(v(sign*(.44+placement()*.92),-.93,-.26)).toArray()
+   const sign=cam.getWorldDirection(v()).x>0?-1:1
+   pos=cam.localToWorld(v(sign*(.44+placement()*.92),-.91,.31)).toArray()
   }
   if(id==='doll'){
    const f=context.createBiquadFilter();f.type='peaking';f.frequency.value=3570;f.gain.value=-1.7;f.Q.value=.79;end.connect(f);end=f
@@ -8347,7 +8780,10 @@ export function sound(files){
   set(loops.theme,.517*fade(t,-.4,2.4,65,72.03))
   if(t>=245&&t<276&&!loops.return)loops.return=play({id:'snowfall',gain:0,start:t-245+38.84,duration:34})
   set(loops.return,.421*fade(t,245.1,248,269.46,270.01))
-  for(let e of events)if(prev<e.t&&e.t<=t)play(e)
+  for(const e of events){
+    const onset=e.t===224.945?Math.min(e.t,(F.clickAt??224.99)+.012):e.t
+    if(prev<onset&&onset<=t)play(e)
+  }
   prev=t
  }
  function settings(vol,mute,hp){volume=vol;muted=mute;headphones=hp;master.gain.setTargetAtTime(mute?0:vol,context.currentTime,.02)}
@@ -8525,6 +8961,142 @@ void main(){
 }
 ````
 
+## src/stride.js
+
+````js
+import * as T from 'three'
+import {v,group,ellipse,cloth,mat,tube,bake,shade,clamp,mix,smooth as S,fade,TAU} from './atelier.js'
+import {walks} from './footing.js'
+import {cameraAt} from './director.js'
+
+const {sin,cos,PI,sqrt,max,min,abs}=Math, up=v(0,1,0)
+const wrap=a=>Math.atan2(sin(a),cos(a))
+// Travel is independent of where a player happens to be looking.
+// Turning one's head cannot turn either planted foot.
+const turns=[
+ [0,0],[49.07,0],[50.13,-1.18],[51,-.76],[52.65,-.14],[54,0],
+ [91.75,0],[93,1.04],[94.51,1.017],[96,-.34],[125.7,-.34],[128.15,-1.19],
+ [130.42,-.85],[132.33,0],[168.82,0],[171,-.924],[174,-.885],[176.3,-.19],
+ [177.61,.41],[179.21,.106],[181,0],[193.46,0],[195.84,2.24],[198.21,2.24],
+ [199.85,0],[203.33,0],[205.54,3.26],[209.52,3.26],[211.86,3.83],[213.08,3.78],
+ [214.8,5.74],[215.6,TAU],[270,0],[270.87,-.956],[272.23,-.119],[272.88,0],
+ [274.16,.446],[275.67,0],[300,0]
+]
+function heading(t){
+ let i=1;while(i<turns.length-1&&turns[i][0]<t)i++
+ const [a,x]=turns[i-1],[b,y]=turns[i]
+ return x+wrap(y-x)*S(a,b,t)
+}
+const eye=new T.PerspectiveCamera()
+function locate(t){
+ cameraAt({camera:eye,time:t,reduce:true},{dx:0,dy:0})
+ return eye.position.clone()
+}
+function marks(side){
+ const all=[]
+ for(let n=0;n<walks.length;n++){
+  const walk=walks[n]
+  for(let j=-2;j<walk.length+2;j++){
+   if((j%2===0?1:-1)!==side)continue
+   let start=j<0?walk[0]+j*.52:walk[j]??walk.at(-1)+(j-walk.length+1)*.51
+   const mid=clamp(start+.27,walk[0]-.093,walk.at(-1)+.081)
+   const yaw=heading(mid)
+   const p=locate(mid).add(v(side*.108,0,.077).applyAxisAngle(up,yaw))
+   // Floor clearance at both sides of the tea table.
+   if(n===6&&p.z>1.36&&p.z<2.4)p.x=min(p.x,-.796)
+   if(n===0||n===6||n>=7)p.z=min(p.z,2.706)
+   if(n===0&&p.z<2.414)p.x=max(p.x,.814)
+   if(n>=7&&p.z<2.408)p.x=max(p.x,.821)
+   all.push({start,side,p,yaw,n})
+  }
+ }
+ return all
+}
+function shoe(parent,side,lining){
+ const root=group(parent),ox=mat(0x361e18,.56),sole=mat(0x211916,.82),thread=mat(0xb88550,.73)
+ const edge=(a,z)=>[.052*cos(a)*(1-.15*sin(a))+.006*side,.022+z,-.059+.137*sin(a)]
+ const point=(a,s)=>{
+  const r=Math.pow(max(0,cos(s*PI*.5)),.65),p=edge(a,.0)
+  return v(p[0]*r,.03+(.055+.038*S(-.88,.17,sin(a)))*sin(s*PI*.5),-.059+(p[2]+.059)*r)
+ }
+ cloth(root,ox,(u,t)=>point(u*TAU,t),36,12)
+ cloth(root,sole,(u,t)=>v(...edge(u*TAU,-.021+.032*t)),40,4)
+ tube(root,thread,Array.from({length:49},(_,j)=>point(j*TAU/48,.164).toArray()),.00135,50,5)
+ ellipse(root,lining,0,.111,.002,.057,.086,.059)
+ bake(root);return root
+}
+function panel(parent,wool,top,bottom){
+ const leg=group(parent)
+ function pattern(u,t){
+   const a=TAU*u
+   const shell=mix(top,bottom,t)*(1+.042*sin(PI*t)-.028*cos(2*a))
+   const tension=.36+.52*S(.31,.92,t)
+   const fold=tension*(.0041*sin(t*34+4.8*sin(a+.8)+1.71*sin(3*a))+.0021*cos(56*t+5.3*cos(a*2)))
+   const r=shell+fold
+   return v(r*cos(a),-t,r*sin(a)*1.08)
+ }
+ cloth(leg,wool,pattern,35,62)
+ tube(leg,mat(0x473c41,.971),Array.from({length:38},(_,i)=>pattern(.004,i/37).toArray()),.00175,41,5)
+ return leg
+}
+function link(leg,a,b){
+ const line=a.clone().sub(b)
+ leg.position.copy(a);leg.scale.y=line.length()
+ leg.quaternion.setFromUnitVectors(up,line.normalize())
+}
+export function stride(scene,denim){
+ denim=denim.clone()
+ denim.emissive.setHex(0x131219);denim.emissiveIntensity=.276
+ const root=group(scene),knit=denim.clone()
+ knit.color.setHex(0x628679)
+ const sweater=ellipse(root,knit,0,0,0,.189,.261,.147,32)
+ const legs=[-1,1].map(side=>({
+   side,plants:marks(side),calf:panel(root,denim,.084,.071),thigh:panel(root,denim,.105,.083),
+   knee:ellipse(root,denim,0,0,0,.085,.089,.091,24),
+   foot:shoe(root,side,denim),ground:shade(root,0,.012,0,.237,.438,.77)
+ }))
+ root.name='Weight and footfalls'
+ return F=>{
+  const {time:t,camera:c}=F
+  root.visible=(t>=49.44&&t<182.85||t>=193.52&&t<215.54||t>=270.29&&t<275.59)
+  if(!root.visible)return
+  const yaw=heading(t),low=1-S(.74,1.28,c.position.y)
+  const chest=locate(t),base=chest.clone().add(v(0,0,.109+.186*low).applyAxisAngle(up,yaw))
+  // Leave the sight line clear over the knees while squatting down.
+  base.y=clamp(chest.y-.715,.232,.874)
+  if(t>204&&t<214.1&&base.z>1.37&&base.z<2.46)base.x=min(-.894,base.x)
+  sweater.position.copy(base).add(v(0,.172-.126*low,.009+.091*low).applyAxisAngle(up,yaw))
+  sweater.rotation.set(-.176-low*.57,yaw,0,'YXZ')
+  for(const {side,plants,foot,ground,calf,thigh,knee} of legs){
+   let j=0;while(j<plants.length-2&&plants[j+1].start<=t)j++
+   const a=plants[j],b=plants[j+1],swing=min(.615,(b.start-a.start)*.477)
+   const u=S(b.start-swing,b.start,t),step=sin(PI*u)
+   const heel=a.p.clone().lerp(b.p,u)
+   let angle=a.yaw+wrap(b.yaw-a.yaw)*u
+   const hip=base.clone().add(v(side*.102,0,0).applyAxisAngle(up,yaw))
+   const floor=S(-1.6,-1.5,chest.z)*.009+.002
+   const tucked=hip.clone().add(v(side*.067,0,.284).applyAxisAngle(up,yaw))
+   heel.lerp(tucked,low)
+   angle+=wrap(yaw-angle)*low
+   heel.y=floor+.078*step*(1-low)
+   foot.position.copy(heel);foot.rotation.set(-.17*step*(1-low),angle-side*.132,0,'YXZ')
+   ground.position.copy(heel).add(v(0,0,-.047).applyAxisAngle(up,angle))
+   ground.position.y=floor+.001;ground.rotation.z=angle;ground.material.opacity=.73-.5*step
+   const ankle=heel.clone().add(v(0,.128,0))
+   const line=ankle.clone().sub(hip),span=line.length()
+   line.normalize()
+   const pole=v(.07*side,0,-1).applyAxisAngle(up,yaw)
+   pole.addScaledVector(line,-pole.dot(line)).normalize()
+   const reach=clamp((.411**2-.393**2+span*span)/(2*max(.02,span)),.057,.424)
+   const middle=hip.clone().addScaledVector(line,reach).addScaledVector(pole,sqrt(max(.003,.411**2-reach*reach)))
+   middle.lerp(hip.clone().add(v(side*.05,.108-hip.y,-.281).applyAxisAngle(up,yaw)),low)
+   knee.position.copy(middle)
+   link(thigh,hip,middle);link(calf,middle,ankle)
+  }
+ }
+}
+````
+
 ## src/tea.js
 
 ````js
@@ -8614,6 +9186,354 @@ export function createTea(scene){
  pearl.position.set(-.145+Math.min(.124,tt*.112),.469+y,2.172+.02*Math.sin(tt*2));dot.position.set(pearl.position.x,.462,pearl.position.z);dot.material.opacity=.55/(1+32*y)}
  }
  return {cup,plate,base,turn,pearl,update}
+}
+````
+
+## src/torchGrip.js
+
+````js
+import * as T from 'three'
+import {v,group,lathe,mat,ring,block,bake,paint,grain,TAU,mix,fade,smooth as S} from './atelier.js'
+import {cameraAt} from './director.js'
+const {sin,cos,PI}=Math
+const Q=()=>new T.Quaternion()
+
+// Millimetres, in the right hand's metacarpal frame. A reverse grip keeps
+// the thumb over the end switch while the four pads curl under the barrel.
+const bearing=v(1,.02,.17).normalize(),centre=v(0,-31,-70.5)
+const back=bearing.clone().negate(),up=v().crossVectors(back,v(0,0,1)).normalize()
+const grip=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,back),up,back)).invert()
+const fingers=[[-.04,.87,1.212,.714],[-.01,1.06,1.295,.726],[.024,1.05,1.281,.742],[.08,.86,1.10,.85]]
+function grasp(press){
+ const s=.36+.54*(1-press)
+ return {fingers,twist:.07,thumb:[-34,-34,-40,-46,-53-2*s,-54+2*s,-59,-54-4*s,-72+3*s,-.5,-.72,.59]}
+}
+
+function casing(parent){
+ const root=group(parent),body=group(root)
+ root.name='Pocket torch'
+ root.scale.setScalar(.001)
+ body.rotation.x=-PI/2
+ const marks=paint(256,128,(g,w,h,R)=>{
+   g.fillStyle='#999';g.fillRect(0,0,w,h)
+   for(let i=0;i<160;i++){
+     g.fillStyle=R()<.5?'#ccc5':'#5553'
+     g.fillRect(w*R(),h*R(),w*R(),R()*.71)
+   }
+   grain(g,w,h,R,46)
+ })
+ marks.colorSpace=T.NoColorSpace
+ const bronze=mat(0xf1c892,.36,.76,{roughnessMap:marks})
+ const steel=mat(0x9db2bb,.48,.81,{roughnessMap:marks})
+ const black=mat(0x1c2325,.46,.44)
+ const rubber=mat(0x171414,.7,.05)
+ const knurl=paint(384,64,(g,w,h)=>{
+   let a=g.createImageData(w,h)
+   for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
+     let l=TAU*(x*48/w+y*4/h),r=TAU*(x*48/w-y*4/h)
+     let u=sin(l),v=sin(r)
+     a.data[k++]=128+52*(u+v)
+     a.data[k++]=128+52*(u-v)
+     a.data[k++]=226
+     a.data[k++]=255
+   }
+   g.putImageData(a,0,0)
+ })
+ knurl.colorSpace=T.NoColorSpace
+ const check=mat(0x9c896b,.39,.71,{normalMap:knurl})
+ const turned=(m,profile)=>lathe(body,m,0,0,0,profile,96)
+ turned(steel,[[0,-62],[11,-62],[14.7,-61.8],[15.5,-60],[15.5,65],[15.3,66],[0,66]])
+ turned(check,[[15.4,-59],[16.1,-58.7],[16.1,-44.8],[15.4,-44.5]])
+ for(const u of [-60,-44,41,60])ring(body,bronze,0,u,0,15.52,.56)
+ turned(black,[[0,-62.5],[12,-62.5],[13,-62],[13,-61]])
+ for(const u of [2,12.7,14.5])ring(body,bronze,0,-62.33,0,u,.4)
+ // Cold-stamped eight-point star in the end cap.
+ for(let j=0;j<8;j++){
+   const a=PI*j/4,r=j%2?4:5.6
+   const mark=block(body,bronze,r*sin(a),-62.52,r*cos(a),.71,.18,2*r,.08)
+   mark.rotation.y=a
+ }
+ const button=group(body,0,-53,0)
+ button.rotation.y=PI*.816
+ block(button,bronze,0,0,15.5,11,16,1.84,.86)
+ const switchCap=block(button,rubber,0,0,17.4,9,12,3,1.4)
+ turned(check,[[15.4,44],[15.98,44.5],[15.98,57.5],[15.44,58]])
+ turned(bronze,[[15,60],[16.2,60.3],[17.2,61],[17.3,62.1],[17.1,62.8],[16.3,63]])
+ turned(steel,[[15,62],[16.6,63.6],[17.5,66],[19,69],[21.5,72],[25.6,76],[29,79],[30.4,81],[31,84],[31,97],[30,98]])
+ for(let i=0;i<4;i++)ring(body,i===1?bronze:steel,0,83+i*1.85,0,30.83,.78)
+ turned(black,[[30,90],[31.5,90.6],[32,92],[32,98],[31.5,99],[30,99]])
+ turned(bronze,[[31,98],[32,98.5],[32.6,99],[32.9,100],[33,101],[33,112],[32.8,113],[32,113.6],[29.6,113.6],[28.8,112.7],[28.8,109]])
+ turned(check,[[32.8,101],[33.2,101.3],[33.2,108.7],[32.8,109]])
+ for(const h of [99.6,109.4])ring(body,bronze,0,h,0,32.78,.41)
+ turned(steel,[[0,93],[8,94],[17,97],[25,102],[29,109]])
+ const lens=mat(0xd8e5f7,.159,.4,{emissive:0xffeabc})
+ turned(lens,[[29,110],[18,111],[0,111.4]])
+ ring(body,lens,0,111,0,32.92,.42,96)
+ switchCap.removeFromParent()
+ bake(body);button.add(switchCap)
+ root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false})
+ return (press,on)=>{
+   switchCap.position.z=18.62-2.16*press
+   lens.emissiveIntensity=.76*on
+ }
+}
+export function torchGrip(scene){
+ const lamp=group(scene),switchOn=casing(lamp),damped=new T.PerspectiveCamera()
+ lamp.visible=false
+ return F=>{
+   const {time:t,camera:c}=F
+   const action=t+224.99-(F.clickAt??224.99)
+   lamp.visible=action>=224.5&&t<243.28
+   if(!lamp.visible)return null
+   const raise=S(224.58,225.46,action),press=S(224.94,225.14,action)*(1-S(225.41,225.95,action))
+   const pearl=fade(t,231.76,233.26,234.83,236.8)
+   const panic=S(242.7,243.16,t),over=S(235,239.5,t)
+   const sway=F.reduce?0:1
+   // Sample the authored camera track, so seeking and live playback have the
+   // same lag. A deliberate look takes over the aim without a second delay.
+   const auto=1-S(.008,.15,Math.hypot(F.panYaw,F.panPitch))
+   const rest=fade(t,230.08,230.58,231.08,231.73)
+   damped.aspect=c.aspect
+   cameraAt({camera:damped,time:t-.086*sway*auto,reduce:F.reduce,manual:F.manual},{dx:F.panYaw,dy:F.panPitch})
+   const wristTurn=c.quaternion.clone().slerp(damped.quaternion,.9)
+   const target=c.quaternion.clone().slerp(damped.quaternion,.205)
+   const tremor=sway*(.002+.003*over+.01*panic)
+   const narrow=1-S(.61,1.29,c.aspect)
+   const offset=v(.175-.024*rest-.049*pearl+.008*sin(2*t)*sway,-.049-.042*pearl-.16*(1-raise)+.011*sin(2.35*t)*sway-.16*panic,
+        -.425+.078*rest+.069*pearl+.052*(1-raise)+.14*panic+.056*over)
+   const halfHeight=-offset.z*Math.tan(c.fov*PI/360)
+   offset.x=mix(offset.x,Math.min(offset.x,.73*halfHeight*c.aspect),narrow)
+   offset.y-=.35*narrow*halfHeight
+   lamp.position.copy(c.position).add(offset.applyQuaternion(wristTurn))
+   const sight=v(tremor*(sin(15*t)+.34*cos(25*t)),tremor*sin(18*t+1)-.21*(1-raise),-1).normalize().applyQuaternion(target)
+   const near=rest+fade(t,231.73,232.68,234.8,236.38)
+   const free=mix(2.45,1.35,S(.23,.60,-sight.y))
+   const aim=c.position.clone().addScaledVector(sight,mix(free,mix(3,1.07,near),auto))
+   // Aim between the airborne bead and the table through the first bounce.
+   aim.lerp(v(-.106,.626-.114*S(232.68,233.12,t),2.175),.72*auto*fade(t,232.25,232.664,233.17,234.96))
+   const beam=aim.sub(lamp.position).normalize()
+   lamp.up.set(0,1,0).applyQuaternion(wristTurn)
+   lamp.lookAt(lamp.position.clone().sub(beam))
+   lamp.rotateZ(-2.14+.075*sway*sin(1.48*t)-.18*(1-raise))
+   F.flashOrigin=lamp.position.clone().addScaledVector(beam,.115)
+   F.flashAim=F.flashOrigin.clone().addScaledVector(beam,3)
+   switchOn(press,F.torch)
+   const q=lamp.quaternion.clone().multiply(grip)
+   const p=lamp.position.clone().sub(centre.clone().multiplyScalar(.001).applyQuaternion(q))
+   const yaw=damped.rotation.y
+   const shoulder=v(.206,-.21,.077).applyAxisAngle(v(0,1,0),yaw).add(c.position)
+   // Let the shoulder follow the reach, particularly when looking up.
+   const reach=p.distanceTo(shoulder)
+   if(reach>.547)shoulder.lerp(p,1-.547/reach)
+   return {p,q,g:grasp(press),yaw,shoulder}
+ }
+}
+````
+
+## src/twins.glsl
+
+````glsl
+// All coordinates are local millimetres. The face and the socket are measured
+// against the same profile as the high-resolution doll.
+int layer=int(dye+.5);
+vec3 specularTint=vec3(1.);
+vec2 coord=rest.xy+.278*rest.z;
+float grain=texture2D(mohair,coord/vec2(267.,33.375)).a-.5;
+
+if(layer==1 && rest.z>16.){
+  vec2 p=vec2(abs(rest.x),rest.y);
+  vec3 marks=texture2D(lacquer,rest.xy/128.+.5).rgb;
+  vec2 arc=p-vec2(21.15,-3.85);
+  arc.y-=.42*arc.x/12.4;
+  float radius=length(arc/vec2(12.46,arc.y>0.?7.42:6.08));
+  float socket=1.-smoothstep(.91,1.88,radius+.119*grain);
+  float shadow=exp(-.68*radius*radius);
+  float bag=exp(-pow(abs(radius-1.34)*14.,2.));
+  float traced=exp(-pow(abs(radius-1.105)*23.,2.));
+  float ash=exp(-pow(length(arc/vec2(18.,14.)),2.));
+  diffuseColor.rgb*=vec3(1.,.979,.939)+.185*grain;
+  diffuseColor.rgb*=1.-vec3(.53,.68,.65)*ash;
+  diffuseColor.rgb*=1.-.93*socket;
+  diffuseColor.rgb*=1.-.61*shadow-.29*bag;
+  diffuseColor.rgb+=vec3(.078,.026,.013)*traced;
+  // Umber has crept down the old chips under one socket more than the other.
+  float drip=-arc.y-5.;
+  float lengthMM=rest.x<0.?17.:10.;
+  float stain=arc.x-1.08-.29*sin(drip*.81)-.17*sin(drip*2.2);
+  float damp=exp(-pow(abs(stain+.076*drip)*.78,2.))
+            +.47*exp(-pow(abs(arc.x-5.41+.32*sin(drip))*1.53,2.));
+  float wear=smoothstep(-2.,2.,drip)*(1.-smoothstep(.0,lengthMM,drip));
+  diffuseColor.rgb*=1.-wear*damp*(.57+.41*grain);
+  float bristle=(p.x-9.5)/26.;
+  float brow=9.62+4.62*sin(.19+bristle*2.77)-bristle*3.34+sign(rest.x)*.89;
+  float width=abs(p.y-brow)/(1.12-.46*clamp(bristle,.0,1.));
+  float brush=(1.-smoothstep(.41,1.23,width))*smoothstep(.0,.17,bristle)*(1.-smoothstep(.68,1.,bristle));
+  float ink=1.-(1.-.83*brush)*(1.-.92*marks.r);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.068,.022,.011),ink);
+  // Worn red lacquer has run into the smile. Leave the hairline at
+  // the centre black on both plates, even when the voice parts them.
+  float x2=p.x*p.x/187.69;
+  float crease=-34.37+.65*cos(p.x*.63)*exp(-p.x*p.x/24.01)
+    +(3.66+.078*rest.x)*x2*exp(.85-.82*x2);
+  float dy=p.y-crease;
+  float height=dy>0.?2.65+1.24*exp(-pow(abs(p.x-3.)*.5,2.)):4.09;
+  float profile=length(vec2(p.x/13.6,dy/height));
+  float lipstick=1.-smoothstep(.85,1.095,profile+.095*grain);
+  float seams=(1.-smoothstep(.27,1.39,abs(dy)+.19*grain))* (1.-smoothstep(12.,16.4,p.x));
+  float corner=exp(-pow(length(vec2((p.x-13.96)*.4,dy*.58)),2.));
+  float repair=exp(-pow(abs(dy+.04-.59*max(0.,p.x-13.)) * 1.84,2.))*(1.-smoothstep(15.8,20.,p.x));
+  vec3 madder=mix(vec3(.239,.019,.023),vec3(.115,.007,.012),smoothstep(-.83,.19,dy));
+  diffuseColor.rgb=mix(diffuseColor.rgb,madder*(1.+.69*grain),lipstick);
+  diffuseColor.rgb*=1.-.94*seams;
+  diffuseColor.rgb*=max(.04,1.-.71*corner-.69*repair);
+  // Nose and residual skin pigments are kept separate from the threadlike
+  // crazing in the glaze. Only the darker fibres of those cracks catch light.
+  float nostril=length((p-vec2(3.68,-21.59+.18*(p.x-3.6)))/vec2(1.68,1.08));
+  diffuseColor.rgb*=1.-.86*exp(-nostril*nostril);
+  diffuseColor.rgb*=1.-vec3(.26,.38,.41)*exp(-pow(length((p-vec2(2.,-22.))/vec2(6.5,2.67)),2.));
+  diffuseColor.rgb*=1.-.98*pow(marks.b,.62);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.64,.49),.63*marks.g);
+  float relief=.34*marks.b+.057*grain;
+  normal=normalize(normal+vec3(dFdx(relief),dFdy(relief),0.));
+  roughnessFactor=.395+.101*grain+.15*socket-.158*lipstick+.18*marks.b;
+  specularTint=vec3((1.-.88*socket)*(1.-.87*seams));
+}else if(layer==2){
+  // The dark annulus, radial blue glass and pupil are one continuous dome.
+  vec2 p=rest.xy/7.73;
+  float r=length(p),a=atan(p.y,p.x);
+  float vein=texture2D(mohair,vec2(a/6.2831853+.008*sin(14.*r),.41*r)).r;
+  float limbus=smoothstep(.79,1.,r);
+  float ring=exp(-pow(abs(r-.648-.043*vein)*23.,2.));
+  vec3 blue=vec3(.031,.086,.110)*(.27+1.65*vein)+vec3(.169,.089,.039)*ring;
+  blue*=.93-.77*limbus;
+  vec3 iris=mix(vec3(.0009,.0019,.0028),blue,smoothstep(.59,.63,r));
+  vec3 ivory=vec3(.38,.31,.261)*(1.-.66*smoothstep(.92,1.5,r));
+  diffuseColor.rgb=mix(iris,ivory,smoothstep(.981,1.02,r));
+  diffuseColor.rgb*=.81-.58*smoothstep(-.25,.55,p.y);
+  roughnessFactor=.21;
+  specularTint=vec3(.53,.57,.66);
+}else if(layer==3){
+  vec2 dir=panel.yx;
+  vec3 fibre=texture2D(mohair,dir).rgb-.5;
+  vec3 crossing=texture2D(mohair,vec2(dir.x+.036*sin(dir.y*8.),dir.y+.28)).rgb-.5;
+  float band=.72*fibre.r+.28*crossing.r;
+  diffuseColor.rgb*=vec3(1.)+vec3(1.73,1.88,1.98)*band;
+  vec3 line=normalize(dFdx(vViewPosition)*dFdy(dir.x)-dFdy(vViewPosition)*dFdx(dir.x)+vec3(1.e-10));
+  float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+  diffuseColor.rgb*=1.+.43*grazing*grazing;
+  normal=normalize(normal+(.58*fibre.g+.37*crossing.b)*cross(line,normal));
+  roughnessFactor=.486+.19*fibre.b-.16*band;
+  specularTint=vec3(.98,.72,.46)*(.79+1.13*band+.31*crossing.g);
+}else if(layer>=4 && layer<=7){
+  // Use the same gold piping and scalloped thread as the hero, filtered
+  // over the footprint of a stitch so that long shots retain a clean line.
+  float edge=0.;
+  float w=panel.x*6.2831853;
+  float y=rest.y;
+  if(layer==4){
+    float v=(panel.y-.918)*100.;
+    float petal=v+2.9*cos(36.*w);
+    edge=exp(-pow(abs(petal)*1.31,2.))+.78*exp(-pow(abs(v-4.86)*1.33,2.));
+    edge+=.64*exp(-pow(abs(v+4.1-1.15*cos(18.*w))*1.77,2.));
+    float folds=.5+.5*cos(18.*w+.52*panel.y);
+    diffuseColor.rgb*=.68+.42*folds;
+  }else if(layer==5){
+    float dart=abs(abs(rest.x)-16.-.115*(y-43.));
+    edge=exp(-dart*dart)*smoothstep(0.,30.,rest.z);
+    float stud=length(vec2(rest.x,mod(y-51.,10.)-5.));
+    edge+=step(53.,y)*step(y,80.)*step(15.,rest.z)*(1.-smoothstep(1.32,2.31,stud));
+  }else if(layer==6){
+    float stitch=y+36.+1.76*cos(14.*w);
+    edge=.63*exp(-stitch*stitch)+.59*exp(-pow(abs(y+39.)*1.4,2.));
+    diffuseColor.rgb*=.94+.12*sin(14.*w+.081*y);
+  }else edge=.71*exp(-pow(abs(y+39.+1.9*cos(16.*w)),2.));
+  float fuzz=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+  diffuseColor.rgb*=.88+.65*grain+.39*fuzz;
+  float resolve=1.-smoothstep(.8,3.9,fwidth(rest.y));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.239,.093),clamp((.19+.47*resolve)*edge,0.,1.));
+  roughnessFactor=(layer==7?.44:.76)-.21*edge+.12*grain;
+  specularTint=vec3(.91,.63,.54);
+}else if(layer==8 || layer==9 || layer==10 || layer==15){
+  float n=layer==9?50.:layer==10?14.:24.;
+  float x=panel.x*6.2831853*n;
+  if(layer==8){
+    float gather=sin(x)*.5+.5;
+    float row=rest.y-97.+1.63*cos(x);
+    float seam=exp(-row*row)+exp(-pow(abs(row-4.),2.))+.56*exp(-pow(abs(row+3.),2.));
+    diffuseColor.rgb*=vec3(.98,.92,.82)*(.69+.28*gather+.49*grain);
+    diffuseColor.rgb*=1.-vec3(.19,.37,.55)*seam;
+    diffuseColor.rgb*=1.-.48*smoothstep(98.,118.,rest.y);
+  }else{
+    float u=fract(panel.x*n)-.5,v=panel.y;
+    float picot=abs(length(vec2(u*2.1,(v-.49)*2.62))-.83);
+    float thread=abs(v-.28-.29*cos(x+.17));
+    float weave=max(1.-smoothstep(.04,.24,picot),1.-smoothstep(.041,.203,thread));
+    diffuseColor.rgb*=vec3(.98,.85,.7)*(.36+.66*weave+.24*grain);
+  }
+  roughnessFactor=.71;
+}else if(layer==11){
+  float knit=.78+.18*grain+.094*sin(87.96459*panel.x);
+  float edge=1.-smoothstep(.58,1.45,abs(mod(rest.y+2.,3.43)-1.7));
+  float hem=smoothstep(58.,65.,-rest.y)+1.-smoothstep(12.,17.,-rest.y);
+  diffuseColor.rgb*=vec3(.96,.91,.84)*knit*(1.-.31*edge*hem);
+  roughnessFactor=.81;
+}else if(layer==12){
+  metalnessFactor=.76;roughnessFactor=.39+.26*grain;
+}else if(layer==13){
+  roughnessFactor=.29;
+}else if(layer==14){
+  specularTint=vec3(.034);
+  roughnessFactor=.89;
+}
+````
+
+## src/twins.js
+
+````js
+import * as T from 'three'
+import finish from './twins.glsl'
+
+// Periodic strands, loose bundles and tilt. Filtering the small strip keeps
+// highlights stable when all forty-four wigs fit inside a torch beam.
+function mohair(){
+ const w=512,h=64,data=new Uint8Array(4*w*h)
+ const {sin,cos,PI}=Math
+ let speck=469
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const u=i*2*PI/w,v=j*2*PI/h
+   const x=u+.047*sin(3*u+v)+.014*sin(11*u-2*v)+.007*cos(17*u+v*3)
+   const streak=sin(7*x+sin(4*x))+.64*cos(12*x-3)+.37*sin(21*x+v)
+   const fine=.37*cos(43*x+sin(8*x-v))+.47*sin(92*x)+.33*sin(126*x+cos(u*9))
+   const k=(i+j*w)*4
+   data[k]=Math.min(255,Math.max(0,123+43*streak+87*fine))
+   data[k+1]=125+47*cos(7*x)+36*sin(12*x-3)+36*sin(21*x+v)
+   data[k+2]=128+52*cos(27*x)+67*sin(57*x+sin(17*x-2*v))
+   // The fourth channel is isotropic porcelain grain, independent of the wig.
+   speck=Math.imul(1664525,speck)+1013904223|0
+   data[k+3]=speck>>>24
+ }
+ const tex=new T.DataTexture(data,w,h)
+ tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true
+ return tex
+}
+
+export function twinMaterial(marks){
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,side:T.DoubleSide})
+ mat.name='Eleanor / chorus'
+ mat.customProgramCacheKey=()=>'Eleanor chorus'
+ let fibres
+ mat.onBeforeCompile=s=>{
+   s.uniforms.lacquer={value:marks()}
+   s.uniforms.mohair={value:fibres??=mohair()}
+   const vary='varying vec3 rest; varying vec2 panel; varying float dye;\n'
+   s.vertexShader=vary+'attribute float finish;\n'+s.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nrest=position; panel=uv; dye=finish;')
+   s.fragmentShader=vary+'uniform sampler2D lacquer; uniform sampler2D mohair;\n'+s.fragmentShader
+     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+finish)
+     .replace('#include <opaque_fragment>','outgoingLight+=totalSpecular*(specularTint-vec3(1.));\n#include <opaque_fragment>')
+ }
+ return mat
 }
 ````
 
@@ -8743,6 +9663,7 @@ export function inlay(room,tea){
 ````js
 import * as T from 'three'
 import {v,group,mat,tube,ellipse,cloth,paint,grain,bake,rng,TAU,smooth as S,fade} from './atelier.js'
+import {stride} from './stride.js'
 import {makeHands} from './handActing.js'
 import {fingerShadows} from './dollMaterials.js'
 function wool(dark){
@@ -8802,7 +9723,7 @@ function lap(scene){
    const push=load*S(295.296,295.419,t)
    for(const target of knees){target[0]=load-push;target[1]=push}
  }
- return {root,update}
+ return {root,update,denim}
 }
 function lockOfHair(scene){
  const lock=group(scene),rnd=rng(1739)
@@ -8835,10 +9756,11 @@ function lockOfHair(scene){
 }
 export function viewpoint(scene,actors,tea,present,winter){
  const knees=lap(scene),arms=makeHands(scene,actors,present),hands=arms.hands
- const curl=lockOfHair(scene)
+ const curl=lockOfHair(scene),walk=stride(scene,knees.denim)
  function update(F){
  const {time:t,camera:c}=F
- const sitting=t<49.9||t>214.9&&t<271.28||t>=275.59
+ const sitting=t<49.44||t>=215.54&&t<270.29||t>=275.59
+ walk(F)
  knees.root.visible=sitting;knees.update(t)
  curl.visible=t>167.92&&t<169
  if(curl.visible){
