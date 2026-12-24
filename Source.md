@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.7.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.8.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -44,6 +44,7 @@
 - [`src/handSleeve.js`](#srchandsleevejs)
 - [`src/lapHands.js`](#srclaphandsjs)
 - [`src/lastPose.js`](#srclastposejs)
+- [`src/lining.js`](#srcliningjs)
 - [`src/optics.js`](#srcopticsjs)
 - [`src/present.js`](#srcpresentjs)
 - [`src/ribbon.js`](#srcribbonjs)
@@ -91,7 +92,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.7.0">
+<meta name="version" content="5.8.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -367,7 +368,7 @@ function start(){
  if(!ready){$('action').textContent='正在点亮树灯';return}
  if(mode!=='cover')return
  mode='opening';$('front').classList.add('unseal');ui()
- const cue=({'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#under':177.6,'#found':194.9,'#ceiling':224.32,'#finale':285.04})[location.hash]??0
+ const cue=({'#unwrap':52.16,'#open':62.8,'#rules':88.21,'#paper':117.64,'#note':275.78,'#lift':69.3,'#winding':76.9,'#chair':93.35,'#count':134.2,'#under':177.6,'#found':194.9,'#ceiling':224.32,'#finale':285.04})[location.hash]??0
  setTimeout(()=>{if(mode!=='opening')return;$('front').hidden=true;playFrom(cue)},860)
 }
 function pause(){
@@ -626,7 +627,7 @@ boot().catch(e=>{console.error(e);fail('此作品需要 WebGL 2 和硬件加速�
 ## src/director.js
 
 ````js
-import {passThrough,breathe} from './footing.js'
+import {passThrough,breathe,parcelPosition} from './footing.js'
 import * as T from 'three'
 import {v,clamp,mix,smooth as S,fade,TAU} from './atelier.js'
 const start=[0,1.15,3.35,.314,.357,-.8,74],chair=[-.283,.568,.493,.151,.262,-.36,49]
@@ -709,6 +710,15 @@ export function cameraAt(F,input){
  let yaw=a.yaw+turn*(f+lead*.36),pitch=mix(a.pitch,b.pitch,f+lead*.242),hfov=mix(a.fov,b.fov,f)
  const [nod,bank]=breathe(F,t,yaw)
  pitch+=nod
+ if(t>272.68&&t<275.75){
+   const gift=v(),weight=fade(t,272.68,273.46,275.24,275.75)
+   parcelPosition(t,gift)
+   gift.y+=.127
+   gift.sub(c.position)
+   yaw+=weight*wrap(Math.atan2(-gift.x,-gift.z)-yaw)
+   pitch=mix(pitch,Math.atan2(gift.y,Math.hypot(gift.x,gift.z)),weight)
+   hfov+=5*weight
+ }
  if(!F.reduce){
    const counter=turn*Math.sin(Math.PI*f)
    if(react){
@@ -1032,13 +1042,17 @@ export function cast(scene,room){
   bear.rotation.set(-.17-1.24*drop,-1.26+.91*drop,-.076-.33*drop);bear.visible=true
   bearShade.position.set(bear.position.x,.012,bear.position.z)
  }
+ // Give the packed skirt, key and curls room above the instruction card.
+ // The compressed layers recover as the lid lifts, ahead of the reveal.
+ const releasePacking=S(64.35,65.64,t)
+ root.scale.z=mix(.713,1,releasePacking)
  if(t<72){
-  root.position.set(1.39,.102,.579);root.rotation.x=-PI/2
+  root.position.set(1.39,mix(.111,.130,releasePacking),.579);root.rotation.x=-PI/2
   s.eyes=0;s.hug=1;s.bear=true
  }else if(t<97.61){
   const u=S(72,75.82,t),up=S(72.7,75.81,t),turn=fade(t,77.52,79.49,81.88,83.65),spring=winding(t),wind=spring.load
   const aside=fade(t,88.22,89.94,91.65,93.34)
-  root.position.set(1.39+.342*aside,.102+.426*u-.093*aside,.579+.048*u-.029*aside)
+  root.position.set(1.39+.342*aside,.102+.028*(1-S(72,73.57,t))+.426*u-.093*aside,.579+.048*u-.029*aside)
   root.rotation.x=-PI*.5*(1-up);root.rotation.y=turn*PI
   Object.assign(s,{eyes:S(73.42,75.73,t),headYaw:-.18*wind+.14*S(84,85,t)-.073*fade(t,74.72,75.72,76.83,77.52),headPitch:-.137*u+.204*fade(t,72.34,74.21,74.32,75.67)+.099*fade(t,73.6,75.77,77.53,79.04)+.079*fade(t,82.41,83.83,88.24,89.21),roll:-.079*S(81.09,82.71,t)+.072*fade(t,74.73,75.89,76.57,77.52),hug:1,bear:true,key:spring.angle,winding:spring,jaw:jawMotion(t),hair:.107*Math.sin(turn*PI*3)})
   // The weighted lids arrive before the pupils seem to find the spectator.
@@ -4474,6 +4488,13 @@ export const walks=[
  [273.42,273.95,274.51,275.13,275.62]
 ]
 const {cos,sin,PI,min,max,abs}=Math
+// The hands clear the music box before lowering the parcel. The viewer
+// follows this lateral shift with the eyes, keeping both feet on the path.
+export function parcelPosition(t,point){
+ const u=S(272.68,275.75,t)
+ point.set(1.39*(1-S(272.68,275.056,t)),.012+.45*u+.478*sin(PI*u),.55+1.433*u)
+ return u
+}
 function rate(x,y,z,dt,ds){
  const a=(y-x)/dt,b=(z-y)/ds
  return a*b>0?2*a*b/(a+b):0
@@ -5362,16 +5383,21 @@ function cross(a,b,u,h=0){
  p.y+=h*sin(PI*u)
  return aimed(p,a.q.clone().slerp(b.q,u),blend(a.g,b.g,u))
 }
-function card(k,o,x,z,closure){
- const take=blend(open,page,closure)
- const center=v(-35.65*k,-62.95,-98.76).multiplyScalar(.001)
- const n=v(-.704*k,-.614,.357).normalize()
- // The thumb lies on the printed side and the index supports the reverse.
+// A thin sheet stays in the same coordinate frame as the pads during
+// approach and release. Separate the thumb along the paper normal before
+// withdrawing sideways, so no fingertip has to travel through the paper.
+function card(o,x,z,open=0,slide=0){
+ const take=kind(page.fingers,page.thumb.slice(),page.twist)
+ const center=v(35.65,-62.95,-98.76).multiplyScalar(.001)
+ const n=v(.704,-.614,.357).normalize()
  const A=frame(center.clone().negate(),n,true)
- const B=frame(v(k*.86,0,.54),Y,true)
+ const B=frame(v(-.86,0,.54),Y,true)
  const q=o.getWorldQuaternion(Q()).multiply(B).multiply(A.invert())
- const adjusted=pads(take,k).center.lerp(center,closure)
- return aimed(world(o,x,.00004,z).sub(adjusted.applyQuaternion(q)),q,take)
+ for(let j=0;j<3;j++){
+   take.thumb[j+3]-=[.704,.614,-.357][j]*6*open
+   take.thumb[j+6]-=[.704,.614,-.357][j]*13*open
+ }
+ return aimed(world(o,x-slide,.00004-.004*open,z).sub(center.applyQuaternion(q)),q,take)
 }
 import {grasp,anchor,axis,locked} from './grasp.js'
 function ribbon(k,t,present){
@@ -5397,17 +5423,13 @@ function ribbon(k,t,present){
  if(k>0){
    state.p.add(v(.287*(1-approach),-.129*(1-approach)+.047*sin(PI*approach),.216*(1-approach)))
  }else{
-   const rise=S(55.7,56.57,t),hold=rise*(1-S(59.936,60.167,t))
-   const turn=S(56.74,57.17,t)
-   let paper=card(k,present.tag,-.106,.045,hold)
-   if(turn<1){
-     const flat=rotate(-.026,-.926,-.094)
-     const at=world(present.tag,-.111+.005*turn,.01*(1-turn),.062-.017*turn)
-     paper=grab(k,at,flat.slerp(paper.q,turn),blend(open,blend(pinch,page,turn),hold))
-   }
-   paper.p.add(v(-.228*(1-rise),-.17*(1-rise)+.061*sin(PI*rise),.158*(1-rise)))
-   paper.p.y+=.055*S(59.823,60.04,t)
-   state=cross(paper,state,S(59.986,60.282,t),.08)
+   const rise=S(55.71,56.47,t),withdraw=S(59.679,59.925,t)
+   const free=1-S(56.35,56.61,t)+S(59.584,59.723,t)
+   const paper=card(present.tag,-.111,.045+.163*withdraw,free,.168*(1-rise))
+   paper.p.y+=.036*sin(PI*rise)-.059*(1-rise)+.123*S(59.827,60.049,t)
+   const transition=S(59.902,60.29,t)
+   state=cross(paper,state,transition,.121)
+   state.p.z+=.092*sin(PI*transition)
  }
  if(t<62.90)return state
  if(k<0){
@@ -5557,19 +5579,16 @@ function branch(t,F){
  return state
 }
 function pickRule(t,present){
- const w=1-S(118.724,119.11,t)+S(119.721,120.473,t)
- const x=card(-1,present.rule,-.09,.041,w)
- let idle=aimed(v(-.245,.19,.845),rotate(.15,1.76,.08),open)
- let pose=cross(idle,x,1-S(118.715,119.054,t)+S(119.347,120.433,t),.062)
- const low=fade(t,119.36,120.245,120.447,120.866)
- const touch=grab(-1,world(present.rule,-.095,.008,.044),rotate(.264,1.792,-.41),blend(open,pinch,w))
- if(t>=120.43){
-   const pos=world(present.rule,-.09-.005*low,.008*low,.041+.003*low)
-   return grab(-1,pos,x.q.clone().slerp(touch.q,low),blend(page,pinch,low))
- }
- pose=cross(pose,touch,low,.041)
- pose.p.y+=.054*fade(t,119.48,119.852,120.095,120.43)
- return pose
+ const lift=S(119.89,120.42,t),back=S(121.725,122.14,t)
+ const clear=1-S(120.317,120.469,t)+S(121.57,121.711,t)
+ const pinch=card(present.rule,-.096,.041,clear,.112*(1-lift+back))
+ const idle=aimed(v(-.611,.31,.635),rotate(.05,1.03,-.06),soft)
+ const take=S(119.05,120.15,t)*(1-S(122.16,122.96,t))
+ const state=cross(idle,pinch,take,.124)
+ state.p.y+=.082*fade(t,119.71,119.944,120.15,120.38)
+ state.shoulder=v(-.422,.343,.824)
+ state.yaw=2.116
+ return state
 }
 function surprise(k,t,present){
  // The second bow unravels by itself. Hold the box still until the movement
@@ -5591,20 +5610,11 @@ function releasedNote(){
  return aimed(v(-.27,.744,2.732),rotate(-.1,-.6,.372),open)
 }
 function note(t,present,wait){
- const obj=present.note
- const reach=S(278.97,280.103,t)
- const close=fade(t,279.832,280.086,285.092,285.355)
- const turn=S(280.493,281.024,t)
- const flat=rotate(-.693,.51,.272),read=card(-1,obj,-.095,.041,close)
- const q=flat.slerp(read.q,turn)
- // Reach over the rim from above and rotate the paper grip only when the
- // heel of the palm has cleared the lining. Pivot about the pad contact.
- const g=blend(open,blend(pinch,page,turn),close)
- const point=world(obj,-.082-.013*turn,.006*(1-turn),.049-.008*turn)
- const deep=grab(-1,point,q,g)
- let state=cross(wait,deep,reach,.136)
- if(t>285.092)state=cross(state,releasedNote(),S(285.092,285.447,t),.026)
- return state
+ const reach=S(278.99,279.877,t)
+ const open=1-S(279.951,280.086,t)+S(285.10,285.221,t)
+ const read=card(present.note,-.10,.041,open,.056*(1-S(279.864,280.02,t)+S(285.167,285.342,t)))
+ const state=cross(wait,read,reach,.214)
+ return cross(state,releasedNote(),S(285.327,285.618,t),.026)
 }
 export function makeHands(scene,actors,present){
  const materials=complexion(),cloth=knitting(),lamp=torchGrip(scene)
@@ -5622,7 +5632,7 @@ export function makeHands(scene,actors,present){
      else if(t>=70.48&&t<=98.76){
        state=doll(k,t,actors.hero,F)
        yaw=-.52*S(93.75,96.8,t)
-     }else if(k===-1&&t>118.13&&t<123.096){state=pickRule(t,present);yaw=2.116}
+     }else if(k===-1&&t>118.13&&t<123.096)state=pickRule(t,present)
      else if(k===1&&t>=130.15&&t<136.09)state=branch(t,F)
      else if(t>=271.74&&t<275.75)state=carry(k,t,present)
      else if(t>=285.624)state=lapHands(k,t,actors.hero,k>0?rest(k,285.624):releasedNote(),cross,soft)
@@ -5655,8 +5665,16 @@ export function makeHands(scene,actors,present){
        const hinge=Q().setFromUnitVectors(axis,fore)
        fore=axis.applyQuaternion(Q().slerp(hinge,.795/angle))
      }
+     if(k<0&&t>118.13&&t<123.096){
+       // The left arm reaches around the outside of the planted knee.
+       // Keep the elbow away from the thigh even at full extension.
+       const limit=clamp((-.454-p.x)/.258,-.76,.96)
+       const x=min(fore.x,limit),r=sqrt(max(0,1-x*x))
+       const y=clamp(max(fore.y,(.178-p.y)/.258),-r,r)
+       fore.set(x,y,sqrt(max(0,r*r-y*y)))
+     }
      const elbow=p.clone().addScaledVector(fore,.258)
-     const segment=shoulder.sub(elbow).normalize().multiplyScalar(.30).add(elbow)
+     const segment=k<0&&t>118.13&&t<123.096?shoulder:shoulder.sub(elbow).normalize().multiplyScalar(.30).add(elbow)
      hand.sleeve.set(p,q,elbow,segment)
      fore.applyQuaternion(q.clone().invert());fore.x*=k
      hand.shape(g,fore)
@@ -6501,6 +6519,109 @@ export function lastPose(u){
 }
 ````
 
+## src/lining.js
+
+````js
+import * as T from 'three'
+import {cloth,mat,mix,smooth as S,v} from './atelier.js'
+
+const {abs,sin,cos,max,min,PI}=Math
+
+// Dimensions in millimetres, in the local frame of the gift. Sample densely
+// at the rolled hem so that it can be part of the sheet, including the turns.
+function axis(half,n){
+ const values=[]
+ for(let i=-n;i<=n;i++)values.push((half-14)*i/n)
+ for(let i=1;i<=28;i++){
+  values.push(half-14+i*.5)
+  values.unshift(-half+14-i*.5)
+ }
+ return values
+}
+function hem(x,z){
+ const a=abs(x)-135,b=abs(z)-246
+ const d=15-min(0,max(a,b))-Math.hypot(max(0,a),max(0,b))
+ return [d,125+8*Math.sqrt(max(0,1-((d-5.5)/5.6)**2))+.76*cos(.178*z+.06*x)+.42*sin(.143*x-.026*z)]
+}
+function liningPoint(x,z){
+ const [d,roll]=hem(x,z)
+ if(d<=11)return v(x,roll,z).multiplyScalar(.001)
+ const X=abs(x),Z=abs(z)
+ const pleatX=sin(.143*z+.037*x+1.38*sin(.056*z+.017*x))*cos(.052*z+.014*x)+.38*sin(.269*z+.018*x)
+ const pleatZ=sin(.111*x+.016*z+sin(.03*z))*cos(.072*x+.017*z)+.38*sin(.254*x+.04*z)
+ const wrinkle=mix(pleatX,pleatZ,S(-40,40,Z-X-111))
+ // Leave the centre flat under both cards, including a full cell beyond
+ // each edge. Gathers start at the temples and the heels.
+ const head=S(-23,-74,z),toe=S(115,193,z)
+ const foot=toe*(53+6*S(193,238,z))
+ const pillow=head*(4+19*S(48,115,X)+37*S(179,242,-z))
+ const gather=S(112-31*max(head,toe),143,X)
+ const border=1-(1-gather)*(1-S(229,251,Z))
+ const p=mix(24+foot+pillow,125,border)
+ const relief=(1-border)*(.95*head+4.8*toe)+16*border*(1-border)
+ const y=mix(p+relief*(wrinkle+.4*sin(.08*z+.031*x)),roll,S(17,11,d))
+ const fold=4*gather*(1-gather)*S(11,18,d)*(1-S(217,246,Z))
+ return v(x-Math.sign(x)*4.8*pleatX*fold,y,z).multiplyScalar(.001)
+}
+
+// Each warp starts at the crest of the piping. Integrate its tangent along
+// fixed-length segments. The inner bend unrolls first, then the cloth bends
+// over the rail. Only the free length can droop down the outside of the box.
+function leaf(p,tissue,side){
+ const nx=40,nz=164
+ const strip=cloth(p,tissue,()=>v(),nx,nz)
+ strip.name='Lining · '+(side<0?'left':'right')
+ strip.frustumCulled=false
+ const pos=strip.geometry.attributes.position
+ pos.setUsage(T.DynamicDrawUsage)
+ const rows=Array.from({length:nz+1},(_,i)=>{
+   const t=i/nz,z=-211+448*t
+   const start=.092+(side>0?.031:0)+.121*S(-62,-211,z)+.019*sin(9*t)
+   const length=113+3.2*sin(15*t+side)+2.1*sin(29*t)-13*S(85,36,abs(z+21))-14*S(-128,-182,z)
+   const y0=hem(side*144.5,z)[1]+.12
+   return {t,z,start,length,y0}
+ })
+ let prev
+ return open=>{
+   if(prev===open)return
+   prev=open
+   let n=0
+   for(const {t,z,start,length,y0} of rows){
+     const u=S(start,start+.563,open),swing=sin(PI*u)
+     const flutter=.04*sin(53*t+side)+.022*sin(115*t)
+     const step=length/nx
+     let x=144.5,y=y0
+     pos.setXYZ(n++,side*x*.001,y*.001,z*.001)
+     for(let k=1;k<=nx;k++){
+       const d=(k-.5)*step,s=d/length
+       const release=S(.015,.42+.092*s,u)
+       const drape=S(.32,.82+.18*s,u)
+       const folded=-PI*.5*S(23,42,d)
+       const hung=1.56*S(41,67,d)+1.04*S(66,111,d)
+       const bias=flutter+.064*sin(37*t+side*5*s)+.043*cos(78*t-8*s)
+       const wave=bias*(.45+.6*drape)+swing*(.184*sin(7*s+12*t-9*u)+.097*cos(19*t+s*4))
+       const angle=folded*(1-release)+hung*drape+wave*S(27,76,d)
+       x+=step*sin(angle)
+       y+=step*cos(angle)
+       pos.setXYZ(n++,side*x*.001,y*.001,(z+3.4*s*sin(4*s+side+.69*t))*.001)
+     }
+   }
+   pos.needsUpdate=true
+   strip.geometry.computeVertexNormals()
+ }
+}
+
+export function linePresent(p,ivory,cambric){
+ const xs=axis(150,45),zs=axis(261,76)
+ const nx=xs.length-1,nz=zs.length-1
+ const silk=cloth(p,ivory,(s,t)=>liningPoint(xs[Math.round(s*nx)],zs[Math.round(t*nz)]),nx,nz)
+ silk.name='Lining · cushion'
+ const tissue=mat(0xf0dcbd,.78,0,{bumpMap:cambric,bumpScale:.00032,side:T.DoubleSide})
+ const left=leaf(p,tissue,-1),right=leaf(p,tissue,1)
+ return open=>{left(open);right(open)}
+}
+````
+
 ## src/optics.js
 
 ````js
@@ -6794,6 +6915,8 @@ export function lighting(scene,renderer){
 ````js
 import * as T from 'three'
 import {tiePresent} from './ribbon.js'
+import {parcelPosition} from './footing.js'
+import {linePresent} from './lining.js'
 import {v,add,group,clamp,mat,mesh,block,ellipse,cyl,lathe,rod,tube,ring,gold,gold2,cloth,shade,paint,grain,makeCard,bake,rng,TAU,mix,fade,smooth as S} from './atelier.js'
 function paper(){
  const map=paint(1024,1024,(c,w,h,R)=>{
@@ -6850,7 +6973,9 @@ function footprint(scene,w,d,opacity){
  }
 }
 export function createPresent(scene){
- const p=group(scene),A=group(p),base=group(A),lid=group(p,0,.18,-.275),top=group(lid,0,0,.275)
+ // The hinge pin sits below and behind the rear skirt. Its whole rim
+ // clears the box as it rotates, including at the two rear corners.
+ const p=group(scene),A=group(p),base=group(A),lid=group(p,0,.137,-.288),top=group(lid,0,.043,.288)
  const W=.326,D=.55,wrap=paper(),inside=mat(0xc99f71,.57),ivory=new T.MeshPhysicalMaterial({color:0xeacfa7,roughness:.42,sheen:.84,sheenColor:new T.Color(0xffe7d5),side:T.DoubleSide})
  // Recess the inner board into the walls. Its faces previously coincided
  // with the printed paper along the entire bottom 10 mm of each side.
@@ -6874,20 +6999,7 @@ export function createPresent(scene){
  },4)
  ivory.bumpMap=cambric;ivory.bumpScale=.00026;ivory.roughness=.487
  ivory.anisotropy=.37
- const silk=cloth(base,ivory,(s,t)=>{
- const x=s-.5,z=t-.5,r=Math.max(Math.abs(x),Math.abs(z))*2
- const gather=S(.27,1,r)
- const neck=.35+.65*Math.abs(Math.sin(z*7.72-.45))
- const end=Math.sin(x*31.3+z*10+Math.sin(z*15.2+1.9))*Math.cos(x*21+7.9*z)+.45*Math.sin(x*74.9+z*21.1)
- const side=Math.sin(z*73.7+x*6.3+1.6*Math.sin(27*z+2.3*x))*Math.cos(z*34+6.9*x)+.471*Math.sin(z*143+8*x)
- const wr=(mix(side,end,S(-.08,.071,Math.abs(z)-Math.abs(x)))*.0079+.004*Math.sin(z*47+11.3*x))*(.22+.78*gather)
- const bed=.043+.025*gather+.053*Math.pow(r,5.5)+wr+.013*neck*S(.1,.38,Math.abs(x))
- return v(x*.304,bed,z*.529)
- },89,149)
- for(let i of [-1,1]){
-  tube(base,ivory,Array.from({length:45},(_,n)=>[.145*i,.13+.0018*Math.cos(n*1.5),n/44*.52-.26]),.006,84,10)
-  tube(base,ivory,Array.from({length:31},(_,n)=>[n/30*.292-.146,.13+.0018*Math.sin(n*1.3),.257*i]),.006,66,9)
- }
+ const unfold=linePresent(p,ivory,cambric)
  const broad=footprint(scene,.66,.98,.82),tight=footprint(scene,.46,.72,.75)
  // The doll rests on a wrinkled lining. Apply its soft occlusion on those
  // folds directly so a flat shadow card cannot cut through the silk.
@@ -6897,8 +7009,19 @@ export function createPresent(scene){
   shader.vertexShader='varying vec2 vLining;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLining=position.xz/vec2(.1325,.246);')
   shader.fragmentShader='varying vec2 vLining;uniform float uWeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=1.-uWeight*(1.-smoothstep(0.,1.,length(vLining)));\n #include <opaque_fragment>')
  }
- block(top,wrap,0,.011,0,W+.017,.019,D+.016,.003)
- block(top,inside,0,-.0008,0,W+.009,.006,D+.009,.003)
+ block(top,wrap,0,.014,0,W+.017,.013,D+.016,.003)
+ block(top,inside,0,.0053,0,W+.009,.0044,D+.009,.0015)
+ // Three knuckles per hinge. Leave gaps between the moving centre barrel
+ // and the two fixed cheeks rather than rotating a strip through a block.
+ for(const x of [-.104,.104]){
+  for(const side of [-1,1]){
+   const at=x+.017*side
+   block(base,gold,at,.132,-.282,.009,.012,.014,.001)
+   cyl(base,gold2,at,.137,-.288,.0045,.011,.0045,20).rotation.z=Math.PI/2
+  }
+  block(top,gold,x,-.033,-.285,.020,.021,.004,.001)
+  cyl(top,gold2,x,-.043,-.288,.0045,.022,.0045,20).rotation.z=Math.PI/2
+ }
  for(let a of [-1,1]){
   // The long skirts end inside the short ones, leaving a single exposed
   // wrap face at each corner even in the underside view of the open lid.
@@ -6908,43 +7031,17 @@ export function createPresent(scene){
   block(top,gold2,a*(W/2-.003),.021,0,.0015,.0006,D)
   block(top,gold2,0,.021,a*(D/2-.003),W,.0006,.0015)
  }
- const silks=tiePresent(p),{pt,ptL,draw:tie}=silks
- const tag=makeCard(top,.234,['To my dearest friend.','Merry Christmas.'],'— Unaria')
- tag.position.set(.004,.025,.118);tag.rotation.y=-.088
+ const silks=tiePresent(p,top),{pt,ptL,draw:tie}=silks
+ const tag=makeCard(scene,.234,['To my dearest friend.','Merry Christmas.'],'— Unaria')
  const note=makeCard(scene,.216,['I’m already sitting','on your lap.'])
  const rule=makeCard(scene,.208,['Eleanor loves playing','hide-and-seek.'])
- rule.position.set(0,.072,.046)
- const folds=[]
- const tissue=mat(0xf0dcbd,.78,0,{bumpMap:cambric,bumpScale:.00032,side:T.DoubleSide})
- for(let a of [-1,1]){
-  const strip=cloth(p,tissue,(s,t)=>v(a*(.15-.064*s),.168,.5*(t-.5)),28,96)
-  strip.frustumCulled=false
-  const pos=strip.geometry.attributes.position
-  pos.setUsage(T.DynamicDrawUsage)
-  let prev=-1
-  folds.push(op=>{
-    if(prev===op)return
-    prev=op
-    for(let i=0,n=0;i<=96;i++){
-      const t=i/96,theta=op*3.90+.226*Math.sin(10*op+6*t)*Math.sin(Math.PI*op)
-      const x0=.149+.011*op,y0=.167+.023*op
-      const c=Math.sin(t*53+a*.82)*.0022+Math.sin(t*118.9)*.00089
-      for(let k=0;k<=28;k++){
-       const s=k/28,len=s*(.074+.0037*Math.sin(t*13+.7*a)+.013*Math.sin(2.1*t+.49*a))
-       const ang=theta-.66*op*(1-s)+.23*Math.sin(Math.PI*op)*Math.sin(6*s+8*t)
-       const wave=c*s+.0039*s*Math.sin(37*t+a*4*s)+.0024*Math.sin(17*t-5*s)+.00079*Math.cos(93*t+12*s)
-       const y=y0+len*Math.sin(ang)+Math.cos(ang)*wave+.008*Math.sin(4*s)*op
-       pos.setXYZ(n++,a*(x0-len*Math.cos(ang)+wave*Math.sin(ang)),y,.493*(t-.5)+.004*Math.cos(4*s+.72*a))
-      }
-    }
-    pos.needsUpdate=true;strip.geometry.computeVertexNormals()
-  })
- }
  bake(base)
  const edge=add(top,new T.Object3D(),0,-.018,.282)
  function update(F){
- const t=F.time,last=t>=270,u=last?S(272.68,275.75,t):0
- p.position.set(1.39*(1-u),.012+.448*u+.478*Math.sin(Math.PI*u),.55+1.433*u)
+ const t=F.time,last=t>=270
+ // Cross the music box at the top of the lift before lowering the
+ // parcel onto the raised brass inlay of the tea table.
+ const u=parcelPosition(t,p.position)
  p.rotation.set(-Math.sin(Math.PI*u)*.23,Math.sin(Math.PI*u)*.24,.045*Math.sin(Math.PI*2*u))
  const shut=t>=245&&t<270
  // The hinge first sticks, then swings past the fingers and settles under its own weight.
@@ -6956,30 +7053,49 @@ export function createPresent(scene){
  if(carried){let b=S(92.63,95.67,t);p.position.x+=b*.63;p.position.z+=b*.16}
  broad(p.position,u>.5);tight(p.position,u>.5)
  lid.rotation.x=-o*2.46-.014*Math.sin(o*7*Math.PI)*(1-o)+.033*Math.sin(b*Math.PI*3)*b**6*(last?0:1)
- lid.position.y=.18+.014*Math.sin(o*Math.PI)
- folds.forEach((f,i)=>f(S(.145+.047*i,.619+.061*i,o)))
- const cardOut=last?0:S(56.6,58.28,t)*(1-S(59.48,60.235,t))
- const moveTag=last||shut?0:S(59.51,60.22,t),slide=S(.173,.561,o)
- tag.position.set(.004+.015*cardOut-.07*moveTag,.022+.216*cardOut+.002*moveTag,.156+.012*cardOut+.047*moveTag-(.562+.045*moveTag)*slide)
- tag.rotation.x=.55*cardOut-.17*slide;tag.rotation.y=-.088+.074*cardOut-.119*moveTag+slide*.156
- tag.position.y+=S(.56,1,o)*.193;tag.visible=o<.769
- // The same paper comes loose from the folded lining and slips out of the left hand.
- rule.visible=t>71.5&&t<123.1
+ unfold(o)
+ // Keep all three sheets independent of the lid. The overhanging corner
+ // leaves room for the index pad below the card. The other fingers clear
+ // the rim before the wrist rolls the print towards the viewer.
+ const read=S(56.61,58.28,t),away=S(59.345,60.032,t),fall=S(59.896,60.52,t)
+ const cardOut=read*(1-away)
+ tag.visible=true
+ tag.position.set(1.39-.100+.119*S(57.06,58.28,t)-.422*away-.194*fall,
+   .2143+.215*S(56.61,58.11,t)-.117*away-.3011*fall,
+   .695+.023*read-.048*away-.252*fall)
+ tag.rotation.set(.55*S(57.04,58.2,t)-.29*away-.26*fall+.089*Math.sin(2*Math.PI*fall),
+   -.212+.198*read+.116*away-.29*fall,.05*Math.sin(Math.PI*read)-.086*Math.sin(Math.PI*fall),'YXZ')
+ // On the false awakening the parcel is intact again. Nobody takes the
+ // tag off this time. Keep the dedication pinned to the outside face.
+ if(t>=245){
+   top.localToWorld(tag.position.set(-.100,.0223,.145))
+   top.getWorldQuaternion(tag.quaternion)
+   tag.rotateY(-.212)
+ }
+ // The instruction sheet is under the gown, on the flat section of
+ // the lining. Lift it clear before it drifts out on the far side.
+ rule.visible=t>=63.08&&t<245
  weight.value=.45*fade(t,63.08,64.04,72,73.18)
  if(rule.visible){
-  const travel=S(92.21,96.73,t),loose=S(118.74,119.85,t),lift=S(120.42,121.72,t),away=S(121.76,123.1,t)
-  const flit=Math.sin(Math.PI*loose)
-  rule.position.set(1.39,.084,.596).lerp(v(-.349,.289,.847),travel)
-  rule.position.y+=.542*Math.sin(travel*Math.PI)
-  rule.position.lerp(v(-.838,.0116,.83),loose).add(v(.047*flit,.035*flit,.066*flit))
-  rule.position.lerp(v(-.664,.285,.73),lift).add(v(.23*away,-.17*away,.217*away))
-  rule.rotation.order='YXZ'
-  rule.rotation.set(.22*travel*(1-loose)+flit*.46+.544*lift,2.03*travel+.29*loose-.242*lift,.282*(1-loose)*travel-.381*flit-.16*lift)
+  const rise=S(92.03,92.59,t),travel=S(92.41,96.27,t),land=S(95.05,96.49,t)
+  const slip=S(118.66,119.88,t),catchEdge=S(119.92,120.44,t),lift=S(120.48,121.55,t),set=S(121.67,123.07,t)
+  const wave=Math.sin(Math.PI*travel),edge=.761*catchEdge*(1-lift)
+  const flutter=Math.sin(Math.PI*slip)
+  rule.position.set(1.39-2.195*travel-.116*slip+.154*lift-.129*set,
+    .037+.269*rise+.092*wave-.2948*land+.058*flutter+.104*Math.sin(edge)+.234*lift-.234*set,
+    .596-.46*wave-.053*travel+.241*slip-.060*lift+.151*set)
+  rule.rotation.set(.21*wave*Math.sin(16*travel)+.28*flutter+.552*lift-.552*set,
+    1.816*travel+.285*slip-.11*lift+.247*set,
+    wave*.282*Math.cos(12*travel)-.233*flutter-edge-.135*lift+.135*set,'YXZ')
  }
- note.visible=last&&o>.12&&t<286.7
- const n=S(280.1,281.8,t),drop=S(285.1,286.7,t)
- note.position.set(-.045*n+.13*drop,.548+.357*n-.77*drop,2.0+.536*n+.06*drop)
- note.rotation.set(.08+.83*n+5.5*drop,.025-.09*n+3*drop,-.04*n+1.5*drop)
+ // After the bow releases itself the last note rises to meet the hand.
+ // On release it falls between the table and knees, short of the lap.
+ note.visible=last&&o>0
+ const rise=S(279.08,279.956,t),n=S(280.1,281.8,t),drop=S(285.385,286.81,t)
+ const curl=Math.sin(drop*Math.PI)
+ note.position.set(-.045*n+.13*drop,.487+.293*rise+.125*n-.8938*drop+.117*curl*drop,
+   2.029+.078*rise+.429*n+.046*drop)
+ note.rotation.set(.19*rise+.72*n-.91*drop+2.75*curl,.025*rise-.09*n+3*drop,-.04*n+.04*drop+1.5*curl,'YXZ')
  return {o,pull,cardOut}
  }
  return {p,lid,tag,note,rule,edge,pt,ptL,cloth:silks,update}
@@ -6994,7 +7110,7 @@ import {group,mesh,block,add,paint,grain,clamp,smooth as S} from './atelier.js'
 
 // Satin cut on the straight grain. U follows the warp all the way from under the
 // box to the V-shaped free end. The metallic selvedge travels with the material.
-function satin(){
+function satin(keeper=false){
  const weave=paint(1024,256,(g,w,h,R)=>{
   g.fillStyle='#a3132c';g.fillRect(0,0,w,h)
   for(let j=0;j<256;j++){
@@ -7011,6 +7127,29 @@ function satin(){
     g.fillStyle=c;g.fillRect(0,y,w,k)
    }
    for(let x=0;x<w;x+=4){g.fillStyle='#43170f88';g.fillRect(x,2,1.4,8);g.fillStyle='#ffe4ad';g.fillRect(x+1,8,1.7,1.4)}
+   g.restore()
+  }
+  if(keeper){
+   // Gilt embroidery matching the gold snowflakes in the wrapping paper.
+   g.save()
+   g.translate(w/2,h/2)
+   g.scale(w/200,h/27)
+   g.strokeStyle='#ffc96a';g.lineWidth=.62
+   for(const d of [-10.8,10.8]){
+    g.beginPath();g.moveTo(-98,d);g.lineTo(98,d);g.stroke()
+   }
+   for(const x of [-26,0,26]){
+    g.save();g.translate(x,0)
+    if(x)g.scale(.57,.57)
+    g.fillStyle='#ffe3a3'
+    for(let i=0;i<6;i++){
+     g.rotate(Math.PI/3);g.beginPath()
+     g.moveTo(0,0);g.lineTo(0,8.2)
+     g.moveTo(-2.4,5.9);g.lineTo(0,3.9);g.lineTo(2.4,5.9)
+     g.stroke();g.beginPath();g.arc(0,8.2,.7,0,2*Math.PI);g.fill()
+    }
+    g.restore()
+   }
    g.restore()
   }
   grain(g,w,h,R,14)
@@ -7050,7 +7189,7 @@ function fabric(root,silk,F,pt){
    const d=i/3-tail,b=Math.floor(d)
    const B=b*len+j*3,lo=j*3,hi=lo+(F.rows-1)*len
    stations.push([Math.max(lo,B-len),B,Math.min(hi,B+len),Math.min(hi,B+2*len),d-b])
-   uv.setXY(slot,d*F.step/206,j/V)
+   uv.setXY(slot,pt?d*F.step/206:d/(F.rows-1),j/V)
  }
  position.setUsage(T.DynamicDrawUsage)
  function update(data,t,last){
@@ -7074,7 +7213,7 @@ function fabric(root,silk,F,pt){
      // Apply the same rounded lip to the render vertices between nodes.
      const abs=Math.abs(out[k]),side=out[k]<0?-1:1
      const y=out[k+1],limit=.1658+.0111*S(-.077,-.061,y)
-     if(abs<limit&&y<.00245){
+     if(pt&&abs<limit&&y<.00245){
        if(.00245-y<limit-abs)out[k+1]=.00245
        else out[k]=side*limit
      }
@@ -7092,12 +7231,15 @@ function fabric(root,silk,F,pt){
  }
  return update
 }
-export function tiePresent(p){
+export function tiePresent(p,top){
  const surface=group(p,0,.201,-.051)
+ // The keeper is stitched to the wrapping paper on the lid. The two long
+ // ends slide through this sleeve, then stay anchored under the box.
+ const keeper=group(top,0,.021,-.051)
  const silk=satin(),pt=add(surface,new T.Object3D()),ptL=add(surface,new T.Object3D())
  const regular=loom(),table=loom(true)
  const underside=silk.clone();silk.vertexColors=true
- const pieces=regular.strips.map((F,i)=>fabric(surface,silk,F,[ptL,pt,null][i]))
+ const pieces=regular.strips.map((F,i)=>fabric(i===2?keeper:surface,i===2?satin(true):silk,F,[ptL,pt,null][i]))
  block(p,underside,0,.0014,-.051,.333,.0014,.036)
  let current=null,clock=-1,live=null
  const rise={[-1]:0,1:0}
@@ -8880,7 +9022,7 @@ export function seatHands(k,t,h,F,state,cross){
 
 ````js
 // Ribbon dynamics in millimetres. A 2D elastic lattice for each end, plus a
-// third piece of bias tape stitched to the centre to keep the knot compact.
+// third piece of bias tape stitched to the lid to keep the knot compact.
 // Integrate at a fixed rate, independent of refresh and playback speed.
 import {grasp,clasp,sat} from './grasp.js'
 const {sqrt,hypot,sin,cos,abs,max,min,floor,PI}=Math
@@ -8979,11 +9121,12 @@ function threading(F,g){
    const A=[6+advance,9+.18*offset,dz]
    const top=[16+advance,18+.18*offset,dz+3]
    const h=S(0,65,r),b=k*3*h
+   const lift=S(22,68,r)
    const loop=[
-     [15+.35*r,16+4*h,-3-14*h],[15+.76*r,18+7*h,-3-25*h],
-     [15+r,25+15*h+b,-3-32*h],[15+.92*r,36+23*h+b,-3-33*h],
-     [15+.69*r,42+26*h+b,-3-26*h],[15+.33*r,43+13*h,-3-13*h],
-     [15,43,-3],[7,41,0],[5,35,1],[8,29,5],[16,27,8]
+     [15+.35*r,16+3*lift,-3-14*h],[15+.76*r,16+7*lift,-3-25*h],
+     [15+r,21+19*lift+b,-3-32*h],[15+.92*r,26+33*lift+b,-3-33*h],
+     [15+.69*r,28+39*lift+b,-3-31*h],[15+.33*r,28+12*lift,-3-27*h],
+     [15,28,-3],[7,29,0],[5,35,1],[8,40,6],[16,41,13]
    ]
    const chain=[start,[lerp(start[0],A[0],.64),2.6,dz*.61],
      [15+advance,2.6+.14*offset,dz],[7+advance,4+.17*offset,dz],A,
@@ -9015,7 +9158,6 @@ function threading(F,g){
 }
 function feed(F,g){
  const {k,step}=F
- F.free=S(1.72,2.128,g.u)
  if(g.u>clasp)return
  const {A,closed,r,advance}=threading(F,g)
  const curl=1-S(2.184,2.383,g.u),still=1-S(1.93,2.254,g.u)
@@ -9045,17 +9187,93 @@ function feed(F,g){
      const outer=1-S(.027,.14,abs(u-.50))
      f=(.015+.48*contact+.364*tuck+.032*bridge+loop*(.032+.093*outer))*curl
      fold=(2.5*swell*loop-2.08*sin(PI*sat((h-tailStart)/(A.len-tailStart))))*curl
+     // The end returning through the loop runs above its outgoing ply.
+     // Keep the turned-up selvedge from sawing through the diagonal tail.
+     const lift=S(-13,3,h-tailStart)*(1-S(36,83,h-tailStart))*closed
+     P[1]+=2.4*lift
+     f+=.26*lift
    }
    setRow(F,i,P,W,f,0,fold)
  }
  fingers(F,g,true)
 }
+// Lay the returning bight on the preceding ply. Gravity alone can push a
+// whole row through another between integration steps as it hits the rug.
+// These are soft contacts in a vertical section, in travel order along the
+// satin. Reparameterise by length so the contact moves through the cloth.
+const pull=[
+ [166,-198],[166,-170],[166,-137],[166,-106],[171,-71],[178,-23],
+ [176,-3],[169,3],[144,3],[94,3],[61,3],[54,9],[63,14],
+ [114,12],[170,10],[211,0],[278,8],[351,28],[405,69],[449,97],[472,103]
+]
+const drop=[
+ [166,-198],[219,-198],[231,-187],[218,-178],[190,-161],[180,-116],
+ [179,-51],[178,-13],[174,1],[159,3],[134,3],[128,10],[138,15],
+ [179,12],[206,-10],[243,-60],[290,-105],[349,-131],[413,-112],[458,-67],[471,-19]
+]
+const fold=[
+ [166,-198],[268,-198],[292,-185],[269,-172],[219,-170],[197,-161],
+ [187,-144],[184,-126],[184,-100],[184,-80],[189,-65],[199,-59],[215,-65],
+ [258,-144],[308,-186],[366,-198],[428,-198],[461,-188],[459,-168],[429,-165],[390,-145]
+]
+const ground=[
+ [166,-198],[309,-198],[334,-188],[326,-179],[302,-186],[279,-193],
+ [266,-193],[249,-193],[227,-193],[207,-192],[196,-186],[196,-175],[212,-169],
+ [268,-188],[325,-171],[385,-196],[457,-198],[482,-187],[470,-173],[425,-193],[371,-185]
+]
+
+function landing(F,g,table){
+ const u=(g.u-clasp)/(table?2.29:1)
+ if(u<-.05)return
+ const f=S(-.05,.04,u),b=S(0,.164,u),c=S(.156,.34,u),d=S(.329,.636,u)
+ const right=F.k===1
+ const points=pull.map((p,i)=>{
+   let [x,y]=p.map((v,j)=>lerp(lerp(lerp(v,drop[i][j],b),fold[i][j],c),ground[i][j],d))
+   if(c&&c<1&&i>=7&&i<=13){
+    // Clear the bead before the turn rolls outboard and can drop.
+    const past=S(.63,1,c)
+    x=lerp(lerp(drop[i][0],[183,184,185,188,196,210,247][i-7],S(0,.63,c)),fold[i][0],past)
+    y=lerp(drop[i][1],fold[i][1],past)
+   }
+   if(i>12){
+    if(table)x-=S(333,493,x)*(right?57:69)*b
+    x+=F.k*8*S(14,18,i)*d
+   }
+   let z=table?(right?104:0):F.k*9+118
+   z*=S(9+3*c,20,i)
+   if(table){
+    const away=S(166,278,x)*(right?79:-31)
+    z=lerp(z,away+z*.05,b)
+    if(i>2&&i<16)y+=[3,4,4,4,4,4,4,4,4,10,11,8,5][i-3]*d
+    if(i>=18)y+=d*(i-18)*6
+   }
+   return [x,y,z]
+ })
+ const track=arc(points)
+ for(let i=1;i<F.rows;i++){
+   const s=i/(F.rows-1),h=s*track.len
+   const c=track.at(h)
+   const w=widthFrame(track,h,.27*(1-b)*S(.41,.68,s)).map((v,j)=>lerp(v,+(j===2),b*.87))
+   const pin=S(.03,.145,u)
+   const force=f*(.12+(table?.34:.14)*b)*(1-S(.6,.89,s)*(1-pin))
+   const j=(F.begin+i*across)*3
+   if(force>F.weights[j/3])setRow(F,i,c,w,force)
+ }
+}
 function keeper(F,release){
- const k=F.k
+ // An empty sleeve flattens after both bights have left it. Grow the
+ // footprint along Z as the loop loses height, keeping its circumference.
+ const H=55-38*release,R=34+11*release
+ const curve=arc([[0,0,-.3],[0,0,-R*.68],[0,.13*H,-R*.96],[0,.54*H,-R],
+   [0,.9*H,-R*.88],[0,H,-R*.54],[0,H,0],[0,H,R*.54],
+   [0,.9*H,R*.88],[0,.54*H,R],[0,.13*H,R*.96],[0,0,R*.68],[0,0,.3]])
  for(let i=0;i<F.rows;i++){
-   const th=2*PI*i/(F.rows-1)
-   let c=[0,26.6-24*cos(th),-26.8*sin(th)]
-   setRow(F,i,c,[1,-.112*sin(th),.042],.82*(1-release),0,0)
+   const c=curve.at(i*curve.len/(F.rows-1))
+   const arch=S(.1,.82,c[1]/H),crease=sin(.79*i)*S(5,8,i)*(1-S(14,17,i))
+   c[0]=release*(.29*c[2]+arch*5*crease)
+   c[1]+=release*arch*(6*crease+2*sin(i*1.93))
+   c[1]+=.96
+   setRow(F,i,c,[1-.11*arch,arch*(.078*sin(i*.52)+.17*crease*release),.017-.18*release],1,1,arch*1.72)
  }
 }
 // All arrays and contact pairs are local to one simulation. Positions are
@@ -9107,15 +9325,6 @@ export function loom(haunted=false,seed=null){
        x[i+1]+=(guidePos[i+1]-x[i+1])*f
        x[i+2]+=(guidePos[i+2]-x[i+2])*f
      }
-   }
-   // The keeper is sewn to the lower ply of the right hand strip.
-   const seam=right.begin*3+Math.round(lay.len/right.step)*stride
-   for(let j=0;j<across;j++){
-     const p=seal.begin*3+j*3,h=seam+6
-     const w=.84*right.free
-     x[p]+=w*(x[h]+6.6*(j-2)-x[p])
-     x[p+1]+=w*(x[h+1]+1.96-x[p+1])
-     x[p+2]+=w*(x[h+2]-x[p+2])
    }
  }
  function obstacle(first,stop,k,finish){
@@ -9218,7 +9427,9 @@ export function loom(haunted=false,seed=null){
    gL.y+=rise[-1];gR.y+=rise[1]
    feed(left,gL,haunted)
    feed(right,gR,haunted)
-   keeper(seal,S(.14,.86,right.free))
+   landing(left,gL,haunted)
+   landing(right,gR,haunted)
+   keeper(seal,S(2.29,2.61,t))
    if(init)x.set(guidePos)
    for(let s of [left,right]){
      for(let j=0;j<across;j++){
@@ -9245,7 +9456,6 @@ export function loom(haunted=false,seed=null){
      support(left,gL);support(right,gR)
      obstacle(0,right.begin,-1,!j)
      obstacle(right.begin,seal.begin,1,!j)
-     obstacle(seal.begin,count,0,!j)
    }
    if(init)prev.set(x)
    if(!seed)history.push(Float32Array.from(x))
@@ -10118,6 +10328,16 @@ import {cameraAt} from './director.js'
 
 const {sin,cos,PI,sqrt,max,min,abs}=Math, up=v(0,1,0)
 const wrap=a=>Math.atan2(sin(a),cos(a))
+const toe=v(0,.001,-.196),ankleOffset=v(0,.128,0)
+const roll=.70, rug=.011, kneelWidth=.248, heelZ=1.756
+// Roll around the toe of the shoe, then solve back up the shin. These
+// supports are in room coordinates and do not travel with the eyes.
+const loaded=v(kneelWidth,rug,heelZ).add(toe)
+ .add(ankleOffset.clone().sub(toe).applyAxisAngle(v(1,0,0),-roll))
+const kneeX=.185,kneeY=.108
+const kneeZ=loaded.z-sqrt(.393**2-(loaded.x-kneeX)**2-(loaded.y-kneeY)**2)
+const femur=sqrt(.411**2-(kneeX-.102)**2)
+const chairX=-.027,chairZ=.862,treeX=1.324,treeZ=.991
 // Travel is independent of where a player happens to be looking.
 // Turning one's head cannot turn either planted foot.
 const turns=[
@@ -10147,8 +10367,47 @@ function marks(side){
    if((j%2===0?1:-1)!==side)continue
    let start=j<0?walk[0]+j*.52:walk[j]??walk.at(-1)+(j-walk.length+1)*.51
    const mid=clamp(start+.27,walk[0]-.093,walk.at(-1)+.081)
-   const yaw=heading(mid)
+   let yaw=heading(mid)
    const p=locate(mid).add(v(side*.108,0,.077).applyAxisAngle(up,yaw))
+   // Replace the extrapolated steps between rests with actual contacts.
+   // The first visit is a kneel. The return is a quick squat, elbows out.
+   if(n===0&&j>7||n===1&&j<0||n===2&&j<0||n===3&&j<0||n===7&&j>=walk.length||n===8&&j<0)continue
+   if(n===0&&j===0){p.set(.571,0,2.706);yaw=-.785}
+   if(n===0&&j===1)p.set(.316,0,2.488)
+   if(n===0&&j===2)p.set(.906,0,2.706)
+   if(n===0&&j===3)p.set(.825,0,2.474)
+   if(n===0&&j>=6){
+     p.set(1.39+side*kneelWidth,0,heelZ)
+     yaw=side*.132
+   }
+   if(n===1&&j===0){p.set(1.165,0,1.214);yaw=.86}
+   if(n===1&&j===1)p.set(.844,0,1.281)
+   if(n===1&&j===3){p.set(-.015,0,1.153);yaw=.43}
+   if(n===1&&j>=4){
+     if(j>5)continue
+     p.set(chairX+side*kneelWidth,0,chairZ+heelZ-kneeZ)
+     yaw=side*.132
+   }
+   if(n===2&&j<4){
+     p.set([.558,.188,1.028,.655][j],0,[1.325,1.333,1.42,1.454][j])
+     yaw=side*.132
+   }
+   if(n===2&&j>=4){
+     if(j>5)continue
+     p.set(treeX+side*kneelWidth,0,treeZ+heelZ-kneeZ)
+     yaw=side*.132
+   }
+   if(n===3&&j===0)p.set(1.365,0,.688)
+   if(n===3&&j===1)p.set(.782,0,.026)
+   if(n===7&&j===0)p.set(.673,0,2.706)
+   if(n===7&&j===1)p.set(.738,0,2.456)
+   if(n===7&&j===2)p.set(1.295,0,2.346)
+   if(n===7&&j>=3){p.set(1.39+side*.119,0,1.665);yaw=side*.132}
+   if(n===8&&j===0){p.set(1.512,0,1.766);yaw=.071}
+   if(n===8&&j===1){p.set(.88,0,2.385);yaw=.08}
+   if(n===8&&j===2)p.set(1.023,0,2.654)
+   if(n===8&&j===3)p.set(.041,0,2.706)
+   if(n===8&&j===4)p.set(.261,0,2.706)
    // Floor clearance at both sides of the tea table.
    if(n===6&&p.z>1.36&&p.z<2.4)p.x=min(p.x,-.796)
    if(n===0||n===6||n>=7)p.z=min(p.z,2.706)
@@ -10207,36 +10466,94 @@ export function stride(scene,denim){
   const {time:t,camera:c}=F
   root.visible=(t>=49.44&&t<182.85||t>=193.52&&t<215.54||t>=270.29&&t<275.59)
   if(!root.visible)return
-  const yaw=heading(t),low=1-S(.74,1.28,c.position.y)
-  const chest=locate(t),base=chest.clone().add(v(0,0,.109+.186*low).applyAxisAngle(up,yaw))
-  // Leave the sight line clear over the knees while squatting down.
+  const chest=locate(t),kneel=fade(t,53.13,55.38,91.68,93.32),lift=fade(t,271.22,272.38,273.32,274.12)
+  const chair=fade(t,94.83,97.68,126.1,128.35),tree=fade(t,130.51,132.27,176.46,177.92)
+  const shift=fade(t,126.1,127.47,131.51,132.27)
+  const fixed=fade(t,49,49.44,178.05,178.61)+S(270,270.29,t)
+  const corner=fade(t,273.44,274.11,274.72,275.46)
+  const yaw=heading(t)*(1-kneel-Math.min(1,chair+shift+tree)-corner),low=1-S(.74,1.28,mix(c.position.y,chest.y,fixed))
+  const base=chest.clone().add(v(0,0,.109+.186*low).applyAxisAngle(up,yaw))
   base.y=clamp(chest.y-.715,.232,.874)
+  if(kneel){
+   // Reach across the box by extending the hips about fixed knees. The
+   // length of the thigh stays the same through the whole forward hinge.
+   const bend=.699+.942*(1-S(.55,1.133,chest.z))
+   base.lerp(v(1.39,kneeY+femur*sin(bend),kneeZ+femur*cos(bend)),kneel)
+  }
+  base.lerp(v(1.39,.51,1.596),fade(t,53.03,54.06,54.06,55.38))
+  const stand=fade(t,91.5,92.43,92.57,93.55)
+  base.lerp(v(1.297,.588,1.327),stand)
+  const turn=fade(t,92.71,93.33,94.84,95.67)
+  base.z+=.151*turn
+  if(chair){
+    const bend=.928+.159*fade(t,117.9,119.97,121.44,123.46)
+    base.lerp(v(chairX,kneeY+femur*sin(bend),chairZ+femur*cos(bend)),chair)
+  }
+  base.lerp(v(chairX,.603,1.241),fade(t,94.54,95.67,95.93,97.68))
+  base.y+=.044*fade(t,94.42,95.09,95.09,95.81)
+  if(tree){
+    const bend=.752+.693*(1-S(.42,.91,chest.z))
+    base.lerp(v(treeX,kneeY+femur*sin(bend),treeZ+femur*cos(bend)),tree)
+  }
+  if(shift){
+    const u=S(127.2,131.95,t)
+    base.lerp(v(mix(chairX,treeX,u),.513,1.242+.065*u),shift)
+  }
+  const spring=fade(t,176.09,176.88,177.35,177.86)
+  base.y=mix(base.y,.552,spring)
+  base.z+=.119*spring
+  if(lift)base.lerp(v(chest.x,.439+.36*(chest.y-.741),chest.z+.45),lift)
+  base.z-=.173*fade(t,270.1,270.29,270.38,270.77)
+  // Back around the table's right corner before turning to set the gift down.
+  base.x+=.278*corner
+  base.z+=.108*corner+.361*fade(t,274.16,274.86,275.11,275.52)
+  base.y+=.075*fade(t,274.41,274.84,275.06,275.43)
   if(t>204&&t<214.1&&base.z>1.37&&base.z<2.46)base.x=min(-.894,base.x)
   sweater.position.copy(base).add(v(0,.172-.126*low,.009+.091*low).applyAxisAngle(up,yaw))
   sweater.rotation.set(-.176-low*.57,yaw,0,'YXZ')
+  const lean=Math.min(1,kneel+lift+chair+tree+shift+corner)
+  if(lean){
+    const spine=chest.clone().sub(base).normalize()
+    sweater.position.lerp(base.clone().addScaledVector(spine,.125),lean)
+    sweater.quaternion.slerp(new T.Quaternion().setFromUnitVectors(up,spine),lean)
+  }
   for(const {side,plants,foot,ground,calf,thigh,knee} of legs){
    let j=0;while(j<plants.length-2&&plants[j+1].start<=t)j++
    const a=plants[j],b=plants[j+1],swing=min(.615,(b.start-a.start)*.477)
    const u=S(b.start-swing,b.start,t),step=sin(PI*u)
    const heel=a.p.clone().lerp(b.p,u)
+   if(b.start===275.13)heel.z+=step*.113
    let angle=a.yaw+wrap(b.yaw-a.yaw)*u
    const hip=base.clone().add(v(side*.102,0,0).applyAxisAngle(up,yaw))
    const floor=S(-1.6,-1.5,chest.z)*.009+.002
    const tucked=hip.clone().add(v(side*.067,0,.284).applyAxisAngle(up,yaw))
-   heel.lerp(tucked,low)
-   angle+=wrap(yaw-angle)*low
-   heel.y=floor+.078*step*(1-low)
-   foot.position.copy(heel);foot.rotation.set(-.17*step*(1-low),angle-side*.132,0,'YXZ')
+   const tuck=low*(1-fixed)
+   heel.lerp(tucked,tuck)
+   angle+=wrap(yaw-angle)*tuck
+   heel.y=floor+.078*step*(1-tuck)
+   const tilt=roll*(fade(t,53.62,55.38,91.87,side>0?92.11:92.72)+fade(t,95.9,97.68,126.1,127.42)+fade(t,131.58,132.27,176.09,176.57))
+   foot.rotation.set(-.17*step*(1-tuck)-tilt,angle-side*.132,0,'YXZ')
+   if(tilt)heel.add(toe).sub(toe.clone().applyQuaternion(foot.quaternion))
+   foot.position.copy(heel)
    ground.position.copy(heel).add(v(0,0,-.047).applyAxisAngle(up,angle))
    ground.position.y=floor+.001;ground.rotation.z=angle;ground.material.opacity=.73-.5*step
-   const ankle=heel.clone().add(v(0,.128,0))
+   const ankle=heel.clone().add(ankleOffset.clone().applyQuaternion(foot.quaternion))
    const line=ankle.clone().sub(hip),span=line.length()
    line.normalize()
-   const pole=v(.07*side,0,-1).applyAxisAngle(up,yaw)
+   const spread=.07-.107*lift+.26*shift+.115*(fade(t,49.08,49.48,50.34,51)+fade(t,270.3,270.65,271.25,271.74)+fade(t,274.12,274.38,274.73,275.1))
+   const clear=side<0?.29*fade(t,274.51,274.72,274.78,274.98):0
+   const pole=v(spread*side+.145*corner+clear,0,-1).applyAxisAngle(up,yaw)
+   if(kneel){
+    const guide=v(1.39+side*kneeX,kneeY,kneeZ)
+    guide.lerp(v(side>0?1.605:.934,.39,1.099),stand)
+    pole.lerp(guide.sub(hip).normalize(),kneel)
+   }
+   if(chair)pole.lerp(v(chairX+side*kneeX,kneeY,chairZ).sub(hip).normalize(),chair*(1-shift))
+   if(tree)pole.lerp(v(treeX+side*kneeX,kneeY,treeZ).sub(hip).normalize(),tree*(1-shift)*(1-spring))
    pole.addScaledVector(line,-pole.dot(line)).normalize()
    const reach=clamp((.411**2-.393**2+span*span)/(2*max(.02,span)),.057,.424)
    const middle=hip.clone().addScaledVector(line,reach).addScaledVector(pole,sqrt(max(.003,.411**2-reach*reach)))
-   middle.lerp(hip.clone().add(v(side*.05,.108-hip.y,-.281).applyAxisAngle(up,yaw)),low)
+   middle.lerp(hip.clone().add(v(side*.05,.108-hip.y,-.281).applyAxisAngle(up,yaw)),tuck)
    knee.position.copy(middle)
    link(thigh,hip,middle);link(calf,middle,ankle)
   }
