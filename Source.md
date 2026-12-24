@@ -1,6 +1,6 @@
 # A Christmas Present · Source
 
-**Made By JesunsWu&Unaria**　·　v5.6.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
+**Made By JesunsWu&Unaria**　·　v5.7.0　·　[下载完整源码与素材 · Download source and assets](https://jesunswu.github.io/a-christmas-present/Source.zip)
 
 以下源码包含剧情细节。The code below contains spoilers.
 
@@ -91,7 +91,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="5.6.0">
+<meta name="version" content="5.7.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110e0a">
 <meta property="og:type" content="website">
@@ -1040,7 +1040,7 @@ export function cast(scene,room){
   const aside=fade(t,88.22,89.94,91.65,93.34)
   root.position.set(1.39+.342*aside,.102+.426*u-.093*aside,.579+.048*u-.029*aside)
   root.rotation.x=-PI*.5*(1-up);root.rotation.y=turn*PI
-  Object.assign(s,{eyes:S(73.42,75.73,t),headYaw:-.18*wind+.14*S(84,85,t),headPitch:-.137*u,roll:-.079*S(81.09,82.71,t),hug:1,bear:true,key:spring.angle,winding:spring,jaw:jawMotion(t),hair:.107*Math.sin(turn*PI*3)})
+  Object.assign(s,{eyes:S(73.42,75.73,t),headYaw:-.18*wind+.14*S(84,85,t)-.073*fade(t,74.72,75.72,76.83,77.52),headPitch:-.137*u+.204*fade(t,72.34,74.21,74.32,75.67)+.099*fade(t,73.6,75.77,77.53,79.04)+.079*fade(t,82.41,83.83,88.24,89.21),roll:-.079*S(81.09,82.71,t)+.072*fade(t,74.73,75.89,76.57,77.52),hug:1,bear:true,key:spring.angle,winding:spring,jaw:jawMotion(t),hair:.107*Math.sin(turn*PI*3)})
   // The weighted lids arrive before the pupils seem to find the spectator.
   const align=S(75.73,75.877,t),catchLight=S(83.284,83.44,t)
   s.gazeX=mix(-.201,.036,align)+.15*fade(t,78,79,83.29,83.44)-.02*catchLight
@@ -1105,7 +1105,7 @@ export function cast(scene,room){
   const air=fade(t,235.34,239.6,243.24,244.89)
   const catch1=S(189.31,189.46,t),catch2=S(218.241,218.385,t)
   const dark=.146*fade(t,85,86.72,88,90.2)+.48*count+under*(.38+.566*catch1)+lean*(.41+.559*catch2)+air*(.64+.31*S(242.476,243.056,t))
-  stare(dark,count*.58+under*(.39+.537*catch1)+lean*(.53+.46*catch2)+air*.68)
+  stare(dark,count*.58+under*(.39+.537*catch1)+lean*(.53+.46*catch2)+air*.68,1-S(139.46,158.61,t))
   hero.pose(s)
   afterFallPose(hero,s,F)
   if(s.peek)uncoverOne(hero,s.peek)
@@ -1121,7 +1121,7 @@ export function cast(scene,room){
   if(fix>0)for(const globe of [hero.joints.eyeL,hero.joints.eyeR]){
     const d=globe.parent.worldToLocal(camera.position.clone()).sub(globe.position)
     const turn=clamp(Math.atan2(d.x,d.z),-.465,.465)
-    const dip=clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.32,.32)
+    const dip=clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z))+.057*(1-S(139,141,t)),-.32,.32)
     globe.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(dip,turn,0,'YXZ')),fix)
   }
   root.updateMatrixWorld(true)
@@ -1268,36 +1268,37 @@ import {C,color,surface,spline,mix,sm,sq,sin,cos,abs,exp,sqrt,pow,min,max} from 
 // the loaded pads on the existing marks on Patches and the floorboards.
 const fingers=[
   // MCP, PIP, DIP, pad, lateral marks, arch, scale
-  [17.7,25.46,30.78,34.00,-7.09,-8.02,-8.54,.52,1],
-  [18.8,27.28,32.53,36.32,-2.43,-2.45,-2.78,1.3,1.04],
-  [18.1,26.67,31.46,34.90, 2.35, 2.67, 2.81,1.3,.98],
-  [16.5,23.47,27.41,30.42, 6.99, 8.01, 8.68,.52,.87]
+  [18.7,25.7,30.52,33.57,-7.71,-8.36,-8.64,.87,1],
+  [19.5,27.6,32.27,35.94,-2.62,-2.65,-2.66,1.14,1.035],
+  [18.9,26.5,31.28,33.71, 2.59, 2.79, 2.76,1.12,1.0],
+  [17.6,23.7,27.66,29.86, 7.46, 7.89, 7.94,.65,.91]
 ];
 const bell=(x,w=1)=>exp(-sq(x/w));
+// The fingers leave the mould together, then part by a thread's width.
+// A wide, softly domed pad turns under the short, painted half-moon.
 const sections=fingers.map(([m,p,d,t,x,u,v,z,s])=>[
-  [m-7,.83*x,1,1.9,2.6],
-  [m,x,z+1.04,3.05*s,3.66*s],
-  [m+2.9,mix(x,u,.33),z+.82,2.54*s,2.93*s],
-  [p-1.9,mix(x,u,.77),z+.6,2.23*s,2.36*s],
-  [p,u,z+.48,2.32*s,2.47*s],
-  [p+1.57,mix(u,v,.34),z+.14,2.05*s,2.13*s],
-  [d,mix(u,v,.8),z-.48,2.1*s,2.18*s],
-  [mix(d,t,.52),v,z-1.26,1.93*s,2.07*s],
-  [t,v,z-2.29,1.88*s,2.06*s],
-  [t+2.36,v+.09*x/7,z-2.98,1.79*s,2.02*s]
+  [m-6.2,.82*x,1,2.35,2.8],
+  [m,x,z+1.02,3.37*s,3.81*s],
+  [m+2.9,mix(x,u,.33),z+.97,2.99*s,3.39*s],
+  [p-1.4,mix(x,u,.83),z+.72,2.64*s,2.93*s],
+  [p,u,z+.49,2.56*s,2.79*s],
+  [p+1.8,mix(u,v,.34),z+.08,2.45*s,2.57*s],
+  [d,mix(u,v,.80),z-.61+.14*x/8,2.38*s,2.44*s],
+  [t,v,z-1.84+.15*x/8,2.32*s,2.37*s],
+  [t+2.52*s,v,z-2.55+.26*x/8,2.26*s,2.33*s]
 ]);
 sections.push([
- [5,-4,-.4,3.64,4.42],[9,-7.46,-1.26,4.25,4.13],
- [12.3,-9.87,-1.9,3.9,3.78],[15,-12.11,-2.86,3.36,3.34],
- [17.4,-13.47,-3.88,3.14,3.23],[19.47,-14.14,-5.11,2.77,2.84],
- [21,-14.2,-5.86,2.69,2.77],[24.13,-13.86,-6.41,2.44,2.48]
+ [5,-4,-.4,3.64,4.42],[9,-7.33,-1.18,4.36,4.13],
+ [12.3,-9.85,-1.78,4.07,3.93],[15,-11.83,-2.71,3.76,3.56],
+ [17.5,-13.23,-3.71,3.37,3.22],[19.6,-13.7,-4.88,3.09,3.02],
+ [21.1,-13.77,-5.91,2.91,2.90],[24.01,-13.31,-6.43,2.84,2.88]
 ]);
 const palm=[
- [-8.9,0,0,2.96,2.87],[-6,0,0,6.41,6.11],[-2,0,0,7.73,7.51],
- [.44,0,0,7.24,6.72],[1.25,0,0,7.41,6.74],[2.54,0,0,7.36,6.39],
- [5,-.18,.03,8.35,6.25],[9,.29,.18,9.71,6.32],[12,.29,.32,10.28,6.12],
- [15,.08,.51,10.74,5.76],[17.65,-.12,.81,10.42,5.17],[19.9,-.39,1.14,9.37,4.11],
- [21.2,-.57,1.21,8.22,3.19],[22.54,-.98,1.34,5.04,1.62],[23.23,-1.3,1.49,3,1.23]
+ [-6.9,0,0,3.8,3.71],[-4,0,0,6.72,6.13],[-1,0,0,7.6,6.65],
+ [2,0,0,7.82,6.66],[4,-.14,.21,8.41,6.61],
+ [8,-.18,.36,9.87,6.72],[12,.15,.63,10.91,6.51],
+ [15,.11,.78,11.31,6.19],[18,-.15,1.06,11.24,5.64],[20.5,-.5,1.29,10.29,4.83],
+ [22.5,-.73,1.41,8.77,3.56],[23.53,-1.1,1.42,6.68,2.65],[24.8,-1.37,1.51,4,1.71]
 ];
 function cross(profile,d){
  const end=profile.at(-1)[0],pad=profile.at(-2)[0];
@@ -1317,49 +1318,39 @@ function folds(x,d){
    .86*bell(c,.49)*bell(d-8.94,5.78)+.67*bell(d-3.48+.013*x*x,.33);
 }
 function relief(x,d){
- let lift=0,rosy=0;
- for(const [m,,,,u] of fingers){
-   const a=x-u*mix(.44,1,sm(3,19,d));
-   const j=bell(a,1.82)*bell(d-m,2.15);
-   rosy+=j;
-   lift+=.72*j+.29*bell(a,1.03)*bell(d-12,5.22);
- }
- return [lift,rosy];
+ let rise=0;
+ for(const [m,,,,u] of fingers)rise+=bell(x-u,2.28)*bell(d-m,3.42);
+ return rise
 }
 function wash(x,y,z){
  const d=-y,face=sm(-3,2,z);
- const [,knuckle]=relief(x,d);
- let warmth=.46*knuckle,fold=(1-face)*folds(x,d)*.4;
- for(const [m,p,q,t,x0,u,v] of fingers){
-   const l=bell(x-u,2.47);
-   const arc=.15*sq(x-u);
-   const crease=bell(d-p-.31+arc,.38)+.58*bell(d-p+.74+arc,.29)+.62*bell(d-q+arc*.41,.32);
-   warmth+=l*(.54*bell(p-d,1.8)+.43*bell(q-d,1.31)+.42*sm(t-1.5,t+2,d));
-   fold+=l*crease*(.31+.23*sm(-1,-2,z));
+ let warmth=.26*relief(x,d)+.12*bell(d-23,6.4);
+ let fold=(1-face)*folds(x,d)*.225;
+ for(const [,p,q,t,,u] of fingers){
+   const l=bell(x-u,2.48),arc=.11*sq(x-u);
+   warmth+=l*(.15*bell(p-d,2.81)+.25*sm(t-3,t+2,d));
+   fold+=l*(.11*bell(d-p+arc,.59)+.032*bell(d-q+arc*.41,.47));
  }
- const base=bell(x+13,2.66);
- warmth+=base*(.41*bell(d-17.22,1.91)+.46*sm(20,23,d));
- fold+=.29*base*bell(d-17.19-.32*(x+13),.44);
- const seam=bell(d-.47,.37);
- const ao=.27*sm(1,-6,d)+seam*.44+.14*bell(d-21,2.37)*(1-face);
- return C(0xf7e1ce).lerp(C(0xd4806a),min(.74,warmth))
-   .lerp(C(0x9d503a),min(.76,fold)).multiplyScalar(1-ao);
+ warmth+=bell(x+13,3.1)*(.16*bell(d-17.22,2.21)+.31*sm(18,23,d));
+ const ao=.46*sm(6,-2,d)+.08*bell(d-21,2.37)*(1-face);
+ return C(0xffe7d5).lerp(C(0xe59080),min(.6,warmth))
+   .lerp(C(0xb06b5a),min(.3,fold)).multiplyScalar(1-ao);
 }
 // A single watertight casting for palm, webs and all five digits. Sample
 // one cross-section per row and extract a quad round each crossing edge.
 // This runs once per film, with the second mould reflected from the first.
 function casting(){
  const h=.65,nx=58,ny=84,nz=35,plane=nx*ny,size=plane*nz;
- const ox=-18.45,oy=-40.24,oz=-10.65;
+ const ox=-18.37,oy=-40.24,oz=-10.65;
  const field=new Float32Array(size),indices=new Uint32Array(size);
  for(let j=0;j<ny;j++){
    const d=-oy-j*h,ring=cross(palm,d),bands=sections.map(s=>cross(s,d));
    for(let i=0;i<nx;i++){
      const x=ox+i*h,[a,z,w,r,clip]=ring;
-     const [knuckle]=relief(x,d);
+     const knuckle=relief(x,d);
      const plump=.67*bell(x+5,3.25)*bell(d-9,5.1)+.44*bell(x-6,3.48)*bell(d-11,5);
-     const hollow=1.01*bell(x-.36,3.28)*bell(d-11.26,4.6)+.33*folds(x,d);
-     const bulge=knuckle*sm(5,10,d);
+     const hollow=.75*bell(x-.36,3.28)*bell(d-11.26,4.6)+.24*folds(x,d);
+     const bulge=knuckle*.31;
      const base=sq((x-a)/w)+clip;
      const tips=[];
      for(let k=0;k<5;k++){
@@ -1367,8 +1358,8 @@ function casting(){
        const u=x-cx;
        if(abs(u)>rx+2.4||cap>3)continue;
        const p=k===4?17.39:fingers[k][1],q=k===4?25:fingers[k][2];
-       const crease=(.092*bell(d-p-.31+.15*u*u,.43)+.06*bell(d-q+.057*u*u,.35))*bell(u,1.58);
-       tips.push([sq(u/rx)+cap,cz,rz-crease,k===4?2.1:1.01]);
+       const crease=(.041*bell(d-p-.31+.15*u*u,.43)+.06*bell(d-q+.057*u*u,.35))*bell(u,1.58);
+       tips.push([sq(u/rx)+cap,cz,rz-crease,k===4?2.3:mix(1.36,.29,sm(20,26,d))]);
      }
      for(let k=0;k<nz;k++){
        const t=oz+k*h;
@@ -1417,21 +1408,21 @@ function casting(){
 // Lay the painted crescent in the actual bent finger section. The crown
 // sinks below the fired surface at the side folds and around the cuticle.
 function nail(profile,j){
- const thumb=j===4,end=profile.at(-1)[0],len=thumb?4.61:j===3?3.28:3.98;
+ const thumb=j===4,end=profile.at(-1)[0],len=thumb?3.48:j===3?2.65:3.11;
  const twist=[-.05,.018,.047,.143,-.57][j];
  return surface(16,16,(u,v)=>{
    const f=2*u-1,t=2*v-1;
-   const d=end-(thumb?1.24:.91)-len*(.5-.5*t*sqrt(1-.37*f*f));
+   const d=end-(thumb?1.24:.91)-len*(.5-.5*t*sqrt(1-.61*f*f));
    const [x,z,w,b,cap]=cross(profile,d);
-   const a=twist+(.77-.064*t)*f*sqrt(1-.31*t*t);
+   const a=twist+(.651-.047*t)*f*sqrt(1-.5*t*t);
    const r=sqrt(max(0,1-cap));
-   const crown=.103+.054*(1-f*f)-.241*pow(max(abs(f),abs(t)),10);
+   const crown=.069+.041*(1-f*f)-.21*pow(max(abs(f),abs(t)),10);
    return [x+(w*r+crown)*sin(a),-d,z+(b*r+crown)*cos(a)]
  },(x,y,z,k)=>{
    const a=k%17/8-1,v=Math.floor(k/17)/16;
    const edge=sm(.52,1,abs(a))+.82*sm(.28,0,v);
-   return C(0xf2a593).lerp(C(0xb44e47),min(1,.89*edge))
-     .lerp(C(0xffebd5),.84*sm(.76,.88,v+.1*a*a)+.72*sm(.32,.12,v+.23*a*a));
+   return C(0xffcbb8).lerp(C(0xd3897d),min(.76,.62*edge))
+     .lerp(C(0xffebd5),.71*sm(.74,.92,v+.1*a*a)+.45*sm(.37,.1,v+.23*a*a));
  },true);
 }
 let master,glazed;
@@ -1447,9 +1438,14 @@ export function porcelainHand(side){
 export function handGlaze(skin){
  if(!glazed){
    glazed=skin.clone();
-   glazed.roughness=.334;glazed.clearcoat=.43;glazed.clearcoatRoughness=.21;
-   glazed.onBeforeCompile=skin.onBeforeCompile;
-   glazed.customProgramCacheKey=skin.customProgramCacheKey;
+   glazed.roughness=.39;glazed.clearcoat=.312;glazed.clearcoatRoughness=.27;
+   glazed.onBeforeCompile=shader=>{
+     skin.onBeforeCompile(shader);
+     shader.fragmentShader=shader.fragmentShader.replace(
+       '#include <lights_physical_fragment>',
+       'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.45);\n#include <lights_physical_fragment>');
+   };
+   glazed.customProgramCacheKey=()=>skin.customProgramCacheKey()+' / hand wash';
  }
  return glazed
 }
@@ -1892,6 +1888,9 @@ export function createDoll({detail='hero',seed=0}={}){
    }
    head.head.quaternion.copy(spine.quaternion).invert().multiply(Q().setFromEuler(new T.Euler(s.headPitch,s.headYaw,s.roll+PI*crawl,'YXZ')));
    head.pose(s);hair.pose(s);
+   // The lace is tucked away across the dark cuts for the inverted crawl
+   // and the sideways reveal. Neither turn drags the trim through the curls.
+   if(body.frill)body.frill.visible=crawl<.5&&(s.time<199.74||s.time>=220);
    if(low){
      // Slight differences at the mechanical stops. Never offset the glass
      // pivots used by catchlights, or advance the shared speaking cues.
@@ -2351,17 +2350,33 @@ export function bow(size,low,shade=red){
   return G.map(g=>g.scale(size,size,size))
 }
 
-// A shallow, off-centre part opens out into two banks of Marcel waves.
-// Hair turns back at the temples, leaving the pins and brows exposed.
+// The fringe leaves the part at slightly different angles. Roll each end
+// back under its neighbour, keeping the brow line clear in profile.
+function fringe(out){
+ const r=rand(7053)
+ const rolls=[
+  [6.3,.94,[[-10,51,38],[-8,45,50],[-1,38,58],[10,29,63],[19,24,62],[28,23,58],[36,27,54],[43,32,48],[51,34,40],[57,24,26]]],
+  [6.2,.96,[[-12,53,37],[-14,45,48],[-18,35,54],[-25,26,55],[-33,23,50],[-40,25,46],[-45,31,40],[-51,33,35],[-57,24,26]]],
+  [4.7,1.11,[[-10,49,42],[-10,40,54],[-9,33,59],[-4,25,62],[3,21,61],[10,21,58],[14,26,57],[10,30,57]]],
+  [3.6,1.09,[[-12,43,43],[-15,35,51],[-18,27,56],[-23,21,55],[-30,19,51],[-35,23,49],[-34,29,48]]],
+  [1.42,.92,[[-11,40,46],[-13,32,54],[-12,25,57],[-8,19,58],[-2,17,57],[2,20,56],[1,23,56],[-3,23,57]]],
+  [1.05,1.12,[[22,31,56],[30,25,54],[37,23,49],[42,25,46],[49,31,41],[54,29,37],[55,21,30]]],
+  [1.67,1.16,[[-10,51,39],[-6,45,51],[2,39,59],[13,33,64],[25,31,63],[35,32,58],[43,35,51],[49,36,44],[57,32,31]]],
+  [1.19,.99,[[-12,51,41],[-14,40,53],[-14,31,58],[-17,24,57],[-21,19,56],[-26,19,54],[-28,23,52]]]
+ ]
+ for(const [w,shade,guide] of rolls){
+   lock(out,r,guide,{scalp:true,n:w>5?47:32,m:w>3?10:7,
+     width:t=>w*sm(-.01,.27,t)*sm(1,.48,t),depth:.54,shade,children:w>4?2:1,fly:w>4?8:4})
+ }
+}
+
 function crown(){
- const out=[],r=rand(3770)
+ const out=[]
+ fringe(out)
  for(const i of [-1,1]){
-   const crest=[[41*i,34,33],[47*i,30,35],[49*i,23,36],[46*i,17,39],[44*i,11,41],[45*i,6+i,42],[48*i,4,41],[50*i,7,39],[49*i,9,40]]
-   lock(out,r,crest,{scalp:true,n:36,m:8,width:t=>1.43*sm(0,.21,t)*sm(.97,.34,t),depth:.48,shade:1,children:1,fly:8})
-   const split=i>0
-      ?[[-11,47,41],[-10,40,48],[-5,33,54],[5,26,56],[17,22,54],[26,22,50],[39,28,41],[48,31,34],[54,28,30]]
-      :[[-11,48,42],[-13,41,47],[-17,33,51],[-22,28,51],[-28,25,49],[-34,24,46],[-42,27,41],[-49,31,34],[-55,25,27]]
-   lock(out,r,split,{scalp:true,n:42,m:8,width:t=>(i>0?1.23:1.14)*sm(.01,.23,t)*sm(.98,.66,t),depth:.47,shade:1.11,children:1,fly:6})
+   const crest=[[39,32,40],[47,29,42],[50,21,44],[46,13,47],[42,8,48],[43,2,48],[48,-1,47],[51,3,44],[47,6,44]]
+   lock(out,rand(1530*i),crest.map(([x,y,z],k)=>[x*i,y+2.2*i*sin(k*.71),z]),
+       {scalp:true,n:38,m:9,width:t=>3.82*sm(0,.21,t)*sm(1,.34,t),depth:.52,shade:1.08,children:1,fly:7})
    // A short rolled section runs from behind the clasp to the longer
    // gathered wave, covering the foundation at oblique angles.
    const temple=[[45,31,35],[53,28,34],[59,24,26],[63,20,15],
@@ -2387,7 +2402,7 @@ function crown(){
        const rad=57+14*sm(0,.27,t)+7.2*sm(.19,.63,t)-6*sm(.74,1,t)+1.4*sin(f*2)
        return [i*rad*sin(a),y,rad*cos(a)]
      })
-     lock(out,wave,lockLine,{scalp:true,n:39,m:7,width:t=>(1.37-.36*j)*sm(0,.31,t)*sm(1,.75,t),
+     lock(out,wave,lockLine,{scalp:true,n:33,m:7,width:t=>(1.37-.36*j)*sm(0,.31,t)*sm(1,.75,t),
        depth:.57,shade:1.12-.13*j,children:0,fly:3})
    }
  }
@@ -2414,34 +2429,69 @@ function crown(){
  return out
 }
 
+// The set around the cheek has three depths. The inside roll lies
+// against the jaw, the outside roll turns back into the hair at the ear.
+const cheekRolls=[
+ [[50,34,26],[53,27,35],[55,16,42],[49,4,45],[48,-7,46],[53,-16,45],
+   [58,-25,42],[53,-34,41],[45,-39,43],[42,-47,41],[47,-53,39],[55,-52,37],[58,-46,36],[54,-43,37],[51,-46,39]],
+ [[47,30,22],[58,24,30],[65,14,32],[67,4,30],[62,-7,32],[59,-16,31],
+   [64,-24,31],[70,-34,28],[71,-44,26],[64,-52,27],[55,-56,30],[47,-57,28],[42,-61,23],[42,-65,21],[49,-68,21],[54,-63,21]],
+ [[53,29,18],[65,26,20],[71,17,21],[73,5,17],[70,-5,13],[70,-13,15],
+   [76,-22,18],[77,-31,18],[74,-38,19],[69,-40,17],[64,-37,15],[63,-31,14],[68,-29,13],[70,-33,14]],
+ [[48,21,8],[57,16,12],[62,0,20],[66,-16,21],[62,-24,24],[53,-27,24],
+   [46,-33,23],[46,-44,22],[52,-50,21],[60,-54,18],[63,-61,14],[58,-68,9],[51,-67,6],[47,-61,5],[51,-58,4]]
+]
+function cheekGuide(j,i){
+ return cheekRolls[j].map(([x,y,z],k)=>{
+   const f=.57*k+j*2.39,shift=sm(1,5,k)*i
+   return [i*(x+shift*2.36*sin(f)),y+shift*(3.35*cos(f*.79)+1.97*sin(2.1*j+1)),z+shift*2.6*cos(f)]
+ })
+}
 function ringlets(i){
  const out=[],r=rand(4913+i*116)
  for(let j=0;j<10;j++){
    const a=mix(1.038,3.069,j/9)+.064*(r()-.5),q=j%2
    const length=108+9*r()-11*q-9*sm(2.46,3.14,a)
    const loops=TAU*(1.17+.41*r()+.17*q),phase=j*1.17+r()*.72+i*(.56+.64*sin(j*2.6))
-   const points=Array.from({length:29},(_,k)=>{
+   const front=j<cheekRolls.length
+   const path=front?cheekGuide(j,i):Array.from({length:29},(_,k)=>{
      const t=k/28,w=sm(.025,.33,t),f=loops*(t+.16*t*t)+phase
      const radius=(7.8+5.4*sm(.28,.87,t))*(.38+.62*w)*(1-.25*q)
      const rad=48+(17-7*q)*w+radius*cos(f)+2.2*sin(7*t+phase)
      const tangent=radius*sin(f)-7.3*sin(3.7*t+phase)*(1-w)
-     const emergence=!j?sm(.025,.37,t):1
-     const x=mix(52+4.2*sin(9.8*t),rad*sin(a)+tangent*cos(a),emergence)
-     const z=mix(29+5.92*sin(6.7*t),rad*cos(a)-tangent*sin(a),emergence)
+     const x=rad*sin(a)+tangent*cos(a),z=rad*cos(a)-tangent*sin(a)
      return [i*x,32-length*t+2.6*sin(f*1.27),z]
    })
    const w=(8.11-1.76*q)*(.93+.17*r())
-   lock(out,r,points,{n:j<3?59:49,m:j<3?12:10,width:t=>w*sm(-.035,.21,t)*pow(max(0,1-t*t),1.23),depth:.47+.092*r(),shade:.9+.29*r()-.23*q,children:q?2:3,fly:q?8:13,twist:i*(1.13+.52*r()),roll:r()*PI,ends:true})
+   // Consume the same sequence of seed values for each roll, keeping
+   // the original set at the nape clear of the turning hand.
+   const options={n:41,m:9,width:t=>w*sm(-.035,.21,t)*pow(max(0,1-t*t),1.23),
+     depth:.47+.092*r(),shade:.9+.29*r()-.23*q,children:q?2:3,fly:q?8:13,
+     twist:i*(1.13+.52*r()),roll:r()*PI,ends:true}
+   if(front){
+     const width=[7.64,10.47,10.3,10.8][j]
+     Object.assign(options,{n:61,m:12,width:t=>width*sm(-.032,.174,t)*pow(sm(1,.46,t),.71),
+       depth:[.58,.66,.68,.74][j],shade:[1.00,.87,.99,.79][j],
+       twist:i*[3.56,-3.74,2.42,-1.83][j],roll:i*[.31,-.07,.28,.39][j]})
+   }
+   lock(out,r,path,options)
    if(!j){
      // A thinner lock has slipped out of the set. It catches the edge light
      // before it curls back towards the larger wave over the shoulder.
-     const loose=points.map(([x,y,z],k)=>{
-       const t=k/28,u=sm(0,.27,t)
-       return [x+i*(.2+6.9*sin(10*t+i*.8))*u,y+u*(6+3*i)*t,z+u*(4.46+3*sin(8*t+i))]
+     const loose=path.map(([x,y,z],k)=>{
+       const t=k/(path.length-1),u=sm(0,.27,t)
+       return [x+i*(.2+5.9*sin(9*t+i*.8))*u,y-u*(3+2*i)*t,z+u*(4.46+3*sin(8*t+i))]
      })
-     lock(out,rand(581*i),loose,{n:54,m:9,width:t=>1.64*sm(-.014,.18,t)*sm(1.01,.5,t),depth:.59,shade:1.18,children:2,fly:11,twist:i*1.5,roll:.7,ends:true})
+     lock(out,rand(581*i),loose,{n:54,m:9,width:t=>1.98*sm(-.014,.18,t)*sm(1.01,.6,t),depth:.61,shade:1.16,children:2,fly:9,twist:i*1.5,roll:.7,ends:true})
    }
  }
+ // A fine, lifted ripple separates the loops at the outer edge.
+ const ribbon=cheekGuide(1,i).map(([x,y,z],k)=>{
+   const f=k*.58+.7*i
+   return [x+i*(2.1+6.4*sin(f)),y+3.87*cos(f),z+8.47+2.65*cos(f+.8)]
+ })
+ lock(out,rand(3297*i),ribbon,{n:54,m:8,width:t=>2.73*sm(0,.21,t)*sm(1,.61,t),
+     depth:.63,shade:1.14,children:1,fly:5,roll:.48*i,twist:2.27*i,ends:true})
  // The short underlayer is wound inwards. Leave the nape covered
  // above the key when the whole head tips forward.
  for(let k=0;k<3;k++){
@@ -2449,14 +2499,20 @@ function ringlets(i){
    const back=[[x+4*i,9,-49],[x+3*i,-5,-54],[x+i*6,-17,-55+3*k],
      [x+i*11,-28,-52+4.4*k],[x+i*14,-37,-44+4*k],[x+i*8,-45,-42+3*k],
      [x+2*i,-53,-46+2*k],[x+i*7,-58+i*3,-49+2*k],[x+14*i,-58+i*3,-46+k]]
-   lock(out,r,back,{n:29,m:8,width:t=>(9.62-.33*k)*sm(0,.19,t)*sm(1.01,.49,t),depth:.48,
+   lock(out,r,back,{n:25,m:7,width:t=>(9.62-.33*k)*sm(0,.19,t)*sm(1.01,.49,t),depth:.48,
       shade:.74+.09*k,children:1,fly:3,roll:.09,twist:.27*i,ends:true})
  }
  // A shaded, slack wave covers the edge of the wig behind the ear.
  const under=[[46,21,13],[57,9,18],[61,-5,14],[55,-19,5],
-   [50,-31,4],[51,-42,9],[56,-53,7],[54,-62,-2],[48,-68,-6],[42,-71,-4]]
+   [49,-31,-2],[43,-40,-6],[39,-51,-6],[44,-58,0],[49,-57,6],[48,-51,9],[43,-50,9]]
  lock(out,r,under.map(([x,y,z],k)=>[i*x,y+1.3*i*sin(k),z]),{n:39,m:10,
-   width:t=>7.86*sm(0,.25,t)*sm(1,.55,t),depth:.53,shade:.68,children:2,fly:6,twist:.48*i,ends:true})
+   width:t=>11.72*sm(0,.25,t)*sm(1,.61,t),depth:.71,shade:.68,children:2,fly:6,twist:.48*i,ends:true})
+ // Bridge between the outer curls and the nape. This shaded roll
+ // sits behind the hinge when the lower half of the face opens.
+ const inset=[[49,14,-24],[56,2,-22],[55,-9,-25],[49,-20,-28],[41,-30,-28],
+    [34,-38,-27],[32,-47,-25],[36,-54,-23],[43,-58,-23],[49,-55,-24],[49,-50,-26],[44,-49,-27]]
+ lock(out,r,inset.map(([x,y,z],k)=>[i*x,y+i*1.82*sin(k*.5),z]),{n:35,m:9,
+   width:t=>10.95*sm(0,.26,t)*sm(1,.64,t),depth:.68,shade:.64,children:1,fly:4,twist:.72*i,ends:true})
  // Set the curl around the ear and cheek. A soft stop gives the outer and
  // inner strands distinct radii, even where the iron curls in towards the face.
  for(const g of out){
@@ -2488,6 +2544,7 @@ function dressCurls(mesh,side){
  const rest=p.array.slice(),normal=n.array.slice(),comb=h.array.slice()
  p.setUsage(T.DynamicDrawUsage);n.setUsage(T.DynamicDrawUsage);h.setUsage(T.DynamicDrawUsage)
  const rotate=new T.Matrix4(),fall=new T.Matrix4(),euler=new T.Euler()
+ const neck=new T.Matrix4(),gravity=new T.Quaternion(),identity=new T.Quaternion(),up=V(0,1,0),axis=V()
  const pos=p.array,nor=n.array,lay=h.array,offset=side*46
  const weights=new Float32Array(rest.length)
  for(let k=0;k<rest.length;k+=3){
@@ -2509,22 +2566,44 @@ function dressCurls(mesh,side){
    const wind=s.winding?sm(78.45,79.4,s.time)*(1-sm(81.79,82.6,s.time)):0
    const drift=.15*s.walk*sin(s.stride)+.071*wind
    const swing=s.hair
+   const shoulder=s.creep!=null
+   const tuck=shoulder?sm(.42,.93,s.cover):0
+   const lean=shoulder&&side===1?sm(.02,.33,-roll):0
    const contact=s.lap||s.winding
-   const id=[contact?pitch:0,contact?roll:0,follow,drift,swing,contact?s.headYaw:0,!!contact].join(',')
+   const dressed=contact||shoulder
+   const id=[dressed?pitch:0,dressed?roll:0,follow,drift,swing,dressed?s.headYaw:0,!!contact,shoulder?s.creep:'',tuck].join(',')
    if(id===prev)return
    prev=id
    const head=rotate.makeRotationFromEuler(euler.set(pitch,s.headYaw,roll,'YXZ')).elements
    // Subtract the identity once so the inner loop blends a displacement.
    const m=fall.makeRotationFromEuler(euler.set(-pitch*follow-drift,-.154*swing,-roll*follow+.063*swing,'ZXY')).elements
+   if(shoulder){
+     // As the head tips at the shoulder the low-side curls slide down
+     // the outside of the neck. Include the chest's subsequent lean.
+     const h=neck.makeRotationX(-s.creep).multiply(rotate).elements
+     gravity.setFromUnitVectors(up,axis.set(h[1],h[5],h[9])).slerp(identity,1-.885*lean)
+     fall.premultiply(neck.makeRotationFromQuaternion(gravity))
+   }
    m[0]--;m[5]--;m[10]--
    for(let k=0;k<rest.length;k+=3){
      const a=rest[k]+offset,b=rest[k+1]+16,c=rest[k+2]+7
-     const w=weights[k]*(1-follow*weights[k+1])
+     const w=lean?mix(weights[k],sm(19,-34,b),lean):weights[k]*(1-follow*weights[k+1])
      let x=a+w*(m[0]*a+m[4]*b+m[8]*c)
      let y=b+w*(m[1]*a+m[5]*b+m[9]*c)
      let z=c+w*(m[2]*a+m[6]*b+m[10]*c)
      if(z>-15)x+=weights[k+2]*.59*sm(-15,16,z)*softLift(50+10*follow-side*x,7)
-     if(contact){
+     if(shoulder){
+       // The cuffs lift the front curls while the china hands cover
+       // the eyes. Let the ends slide free as the wrists turn away.
+       if(tuck&&b<0){
+         const press=tuck*sm(0,-30,b)
+         z-=press*.85*softLift(z-34,10)
+         x+=side*press*3
+       }
+       const height=axis.x*x+axis.y*y+axis.z*z
+       const lift=(.95-.19*lean)*softLift(-61+7*tuck-1.5*lean-height,10)
+       x+=axis.x*lift;y+=axis.y*lift;z+=axis.z*lift
+     }else if(contact){
        const height=head[1]*x+head[5]*y+head[9]*z
        if(height < -59){
          const d=head[2]*x+head[6]*y+head[10]*z
@@ -2584,12 +2663,12 @@ function smallCrown(){
      const v=j/4
      const guide=fringe.map(([x,y,z],k)=>{
        const [a,b,c]=ridge[k],s=sin(PI*v)*sin(PI*k/8)
-       const X=mix(x,a,v)+9*s*side,Y=mix(y,b,v)+11*s,Z=mix(z,c,v)+9*s
+       const X=mix(x,a,v)+14*s*side,Y=mix(y,b,v)+13*s-3*sm(.29,0,v),Z=mix(z,c,v)+12*s
        const scalp=2.3+66.81*sqrt(max(0,1-(X/59.9)**2-((Z+2)/56.86)**2))
        return [X+side*1.28*sm(3,0,k),k===0?scalp:k<4?max(Y,scalp+2.2):Y,Z]
      })
      out.push(smallLock(guide,t=>(j===0?8.41:11.3)*sm(-.05,.19,t)*sm(1.01,.72,t),
-        [0xc88b49,0x9f612b,0xdb9e51,0x9e5a2b,0xb27637][j],j?11:16,j?4:6))
+        [0xe5ab68,0xba804a,0xeab774,0xb67944,0xcc9753][j],j?11:16,j?4:6))
    }
    for(let j=0;j<4;j++){
      const a=mix(1.47,2.99,j/3)
@@ -2602,8 +2681,8 @@ function smallCrown(){
    const crest=[[39,35,32],[47,32,32],[52,24,33],[51,13,37],[49,7,40],[45,9,42],[46,14,40],[52,13,33]]
    out.push(smallLock(crest.map(([x,y,z])=>[side*x,y,z]),t=>3.73*sin(PI*t),0xe2a354,13,4))
  }
- out.push(smallLock([[-10,54,33],[-10,46,45],[-3,36,53],[7,29,55],[17,26,51],[27,28,46],[40,30,35]],
-   t=>5.3*sm(-.09,.43,t)*sm(1.01,.67,t),0xad6a37,14,5))
+ out.push(smallLock([[-10,54,33],[-10,46,45],[-9,35,55],[-4,26,59],[2,21,59],[9,21,57],[15,29,51]],
+   t=>5.3*sm(-.09,.43,t)*sm(1.01,.67,t),0xd89f59,14,5))
  return out
 }
 function smallRinglets(i){
@@ -2611,20 +2690,19 @@ function smallRinglets(i){
  for(let j=0;j<5;j++){
    const a=mix(1.045,3.02,j/4.4),depth=54+(j%2)*5.1
    const h=98+17*r()+4.7*sin(j*3.1),twists=(1.06+.42*r())*TAU
-   const line=Array.from({length:24},(_,k)=>{
+   const line=j<2?cheekGuide(j,i).map(([x,y,z])=>[x-46*i,y-16,z-7]):Array.from({length:24},(_,k)=>{
      const u=k/23,q=sm(.04,.85,u),f=twists*u+j*.87+i*.73,ring=(8.3+4.2*q)*sin(u*.5*PI+.4)
      const rad=depth+8.1+ring*cos(f)+2.7*q-17*sm(.26,0,u)
      const lateral=ring*sin(f),x=rad*sin(a)+lateral*cos(a)
-     const X=j?x:mix(52+3*sin(u*10),max(47,x),sm(.02,.41,u))
      const z=rad*cos(a)-lateral*sin(a)
-     return [i*(X-46),14-h*u+2.7*sin(1.31*f),z-7]
+     return [i*(x-46),14-h*u+2.7*sin(1.31*f),z-7]
    })
    const w=j?10.86:8.24
    out.push(smallLock(line,t=>(w*pow(max(0,1-t*t*t),.87)+.079)*sm(-.07,.16,t),
-     [0xd29244,0xad6834,0xb57b40,0xb46b28,0x995927][j],j<2?21:11,j<2?5:4))
+     [0xe7ac66,0xc38b50,0xca9252,0xc7803e,0xb67538][j],j<2?21:11,j<2?5:4))
    if(j<2){
      const guide=line.map(([x,y,z],k)=>{
-       const u=k/23,f=u*9.7+1.2*i+2.34*j
+       const u=k/(line.length-1),f=u*9.7+1.2*i+2.34*j
        return [x+i*(5.2+5.3*sin(f)),y+5*u-2.5*cos(f),z+4.6+4.26*cos(f)]
      })
      out.push(smallLock(guide,t=>2.35*sm(-.05,.22,t)*sm(.99,.61,t),0xe4af63,17,3))
@@ -2694,7 +2772,7 @@ export function hairRig(head,A,low,seed=0){
    curls.push({i,anchor,bias,dress:low?null:dressCurls(curlsMesh,i)})
    if(!low)hairpin(head,A,i)
    else{
-     const clip=group(head,54*i,30+bias*2.62,35,'Velvet ribbon')
+     const clip=group(head,57*i,33+bias*2.62,44,'Velvet ribbon')
      clip.rotation.set(0,i*.58,-.28*i+.22*bias)
      anchor.scale.y+=.068*bias
      mesh(clip,A.silk,q+'bow',()=>bow(19,low))
@@ -2728,26 +2806,26 @@ import * as T from 'three';
 import {failureRig} from './fracture.js';
 import {V,C,group,mesh,ell,pipe,surface,spline,cached,rand,mix,sat,sm,sq,sin,cos,abs,exp,sqrt,pow,min,max,PI,TAU} from './dollForm.js';
 
-const china=0xf7e3d0,E=20.25,Y=-3.85,Z=32.92,R=14.08;
+const china=0xfff2e8,E=20.25,Y=-5.84,Z=33.94,R=14.08;
 const profile=[
- [-62,.12,.16,23],[-61,10.2,12.1,22.6],[-57,21.03,25.17,19.25],[-51,30.24,33.48,14.58],
- [-40,41.16,42.01,8.31],[-29,48.23,47.65,3.28],[-17,53.58,50.44,.14],[-5,56.1,51.5,-.8],
+ [-56,.12,.16,24],[-55,9.3,11.61,23.8],[-52,17.63,21.45,21.28],[-48,25.09,29.31,17.53],
+ [-40,36.32,39.6,9.59],[-29,46.52,46.34,3.83],[-17,53.1,50.22,.24],[-5,56.1,51.5,-.8],
  [9,56.8,53,-1.4],[25,55.5,52,-1.8],[37,51,48,-1.5],[49,42.5,39,-1.7],
  [58,30.2,28,-2.5],[64,15,16,-2.5],[66,.08,.1,-2.5]
 ];
 const bell=(x,y,w,h)=>exp(-sq(x/w)-sq(y/h));
 // The hand-painted smile and the cut of the lower plate follow one curve.
-const lipLine=x=>-33.26+.43*cos(x*.66)*exp(-sq(x/4.9))+
- (1.37+.047*x)*sq(x/12.54)*exp(.85-.82*sq(x/12.54));
+const lipLine=x=>-32.32+.31*cos(x*.735)*exp(-sq(x/4.16))+
+ (1.19+.015*x)*sq(x/10.42)*exp(1.02-1.03*sq(x/10.42));
 function jawEdge(a){
- let x=45.96*sin(a),u=abs(a);
+ let x=43.91*sin(a),u=abs(a);
  return mix(lipLine(x),-30+10*(u-1.13)+1.2*sin(u*7),sm(.27,1.07,u))
 }
-const mn=9.18,mx=31.32;
+const mn=8.33,mx=32.17;
 const eyeArc=(a,up)=>{
  let x=56*sin(a),q=(x-E)/(mx-E),k=pow(max(0,1-q*q),.735);
  const side=max(-1,min(1,q))
- return Y+.62*side+(up?6.32-.53*side:-5.02-.35*side)*k;
+ return Y+.62*side+(up?7.91-.48*side:-6.44-.38*side)*k;
 };
 function zFront(x,y,rx,d,z,a){
  const X=abs(x),D=X-E,U=y-Y;
@@ -2756,50 +2834,52 @@ function zFront(x,y,rx,d,z,a){
  if(a>1.65)return h;
  // Reference all relief to the smooth skull rather than to the detached
  // pieces, preserving normals across the cut lines of the sprung jaw.
- const mouth=y-lipLine(x),snub=y+18.02-.07*x
- const cheek=bell(X-26.44,y+20.1-.048*x,16.52,12.8)
- const chin=bell(X-.64,y+46.7,13.27,7.65)
+ const mouth=y-lipLine(x),snub=y+19.62-.016*x
+ const cheek=bell(X-25.45,y+23.04-.012*x,15.96,12.62)
+ const chin=bell(X-.23,y+43.74,11.65,6.87)
  const fold=bell(X-9.1+.53*(y+21),y+23.18,1.7,4.34)
- h+= (5.2+.008*x)*cheek+1.59*bell(X-35.1,y+23.7,12,16.57)
-    +2.17*bell(X-18.9,y-8.21-.073*X,17,7.7)
-    -4.44*socket-1.09*bell(X-13.7,y-1,7.8,5.3)
-    +2.56*bell(X,y+31.54,17.07,8.52)
-    +1.81*chin-1.59*bell(X,y+39.82,8.36,2.08)
-    -.39*bell(X,y+47.89,3.47,3.08)
-    -.49*fold;
+ h+= (4.14+.004*x)*cheek+1.31*bell(X-35.1,y+23.7,12,16.57)
+    +1.11*bell(X-18.9,y-7.81-.042*X,18,9.7)
+    -2.82*socket-.43*bell(X-13.7,y-1,7.8,5.3)
+    +1.43*bell(X,y+31.54,16.67,8.72)
+    +1.59*chin-.834*bell(X,y+38.76,7.43,2.32)
+    -.17*bell(X,y+44.89,3.47,3.08)
+    -.07*fold;
  // A flattened nasal root, continuous bridge, two alar wings and a real
  // groove under the columella throw a shadow even before underpainting.
- h+= 1.5*bell(X,y-4.17,8.25,9.42)+4.72*bell(X,y+9.53,5.49,12.82)
-    +7.15*bell(X,snub,5.32,4.9)
-    +3.39*bell(X-5.58,y+19.79-.056*x,2.82,2.79)
-    -2.458*bell(X-3.82,y+21.68+.39*(X-3.82)-.024*x,1.66,.993)
-    +.795*bell(X-4.35,y+22.52+.16*(X-3.47),2.74,.78)
-    -.99*bell(X-8.05,y+20.21-.34*(X-8.05),.836,2.09)
-    +1.22*bell(X,y+21.51,1.67,1.42)
-    -.493*bell(X,y+23.1,4.19,.895);
- h+= -.18*bell(X,y+26.3,1.83,2.96)+.37*bell(X-1.8+.128*(y+25.69),y+26.25,1.67,3.31)
-    -1.49*bell(X-12.42,mouth-.06,2.54,2.12)
-    +2.06*bell(X-2.57,mouth-1.72,5.27,2.15)
-    +.853*bell(X-7.96,mouth-1.31,3.35,1.52)
-    +2.33*bell(X,mouth+2.02,7.64,2.38)
-    -1.36*bell(X,mouth,10.47,.679)
+ h+= 1.04*bell(X,y-4.17,9.42,10.72)+2.89*bell(X,y+11.4,5.47,11.34)
+    +5.23*bell(X,snub,5.05,4.36)
+    +1.89*bell(X-4.64,y+21.03-.024*x,2.41,2.41)
+    -1.077*bell(X-3.31,y+22.78+.218*(X-3.31)-.012*x,1.29,.697)
+    +.34*bell(X-3.83,y+23.39+.16*(X-3.47),2.28,.86)
+    -.217*bell(X-6.92,y+21.42-.39*(X-6.92),.912,1.81)
+    +.737*bell(X,y+22.48,1.41,1.26)
+    -.26*bell(X,y+24.13,3.06,.995);
+ h+= -.082*bell(X,y+26.3,1.72,1.83)+.163*bell(X-1.52+.128*(y+25.69),y+26.25,1.67,3.31)
+    -.614*bell(X-10.45,mouth-.06,2.34,2.09)-.29*bell(X-12.23,mouth-.41,1.62,1.42)
+    +1.75*bell(X-2.36,mouth-1.63,4.92,2.19)
+    +.49*bell(X-6.61,mouth-1.11,2.32,1.45)
+    +1.97*bell(X,mouth+1.86,6.68,2.22)
+    -.82*bell(X,mouth,9.46,.57)
     +.197*bell(X-5.73,mouth+2.31,3.15,1.77)
-    -.42*bell(X-11.13,mouth+.187*(X-10),2.33,1.01);
- const q=sqrt(D*D+U*U),u=max(-1,min(1,D/11.07));
+    -.25*bell(X-9.44,mouth+.187*(X-10),2.33,1.01);
+ const q=sqrt(D*D+U*U),u=max(-1,min(1,D/11.92));
  const globe=Z+sqrt(max(.02,sq(R+.77)-q*q));
  const arc=U-.62*u,upper=arc>0
- const hEye=upper?6.32-.53*u:5.02+.35*u
+ const hEye=upper?7.91-.48*u:6.44+.38*u
  const oval=pow(max(0,1-sq(u)),.735)
- const distance=sqrt(sq(D/11.07)+pow(abs(arc)/hEye,1/.735))
- // The wall of the socket rolls smoothly from the blown glass to the
- // slightly raised lower eyelid, then into a shallow suborbital trough.
- const lip=exp(-sq((distance-1.11)/.122))
- const crease=exp(-sq((distance-(upper?1.52:1.41))/.148))
- const rimLight=(upper?.48:.81)*lip-(upper?.673:.285)*crease
- h=mix(h,globe,sm(1.62,1,distance)*sm(14.78,13.12,q));
- let delta=h-globe;
- h+=.5*(sqrt(delta*delta+.78)-delta)*sm(15.22,12.16,q)+rimLight;
- h+=.56*bell(D,arc+7.8*oval,8.72,1.8)-.27*bell(D-4.83,arc+9.29*oval,5.7,1.8);
+ const distance=sqrt(sq(D/11.92)+pow(abs(arc)/hEye,1/.735))
+ // Project the eyelid margin outward along its own radius. Sampling the
+ // back of the sphere here used to carve a second ring into the cheeks.
+ const rim=max(1,distance),along=max(0,distance-1);
+ const ledge=Z+sqrt(max(.02,sq(R+.91)-sq(D/rim)-sq(U/rim)));
+ const lead=mix(.387,.477,sm(-4.7,5.7,arc));
+ h=mix(h,ledge+.18+.14*sm(.1,.31,along),exp(-sq(along/lead))*sm(19.44,14.3,abs(D)));
+ const delta=h-globe;
+ h+=.5*(sqrt(delta*delta+.39)-delta)*sm(14.62,11.63,q);
+ h+=.227*exp(-sq((distance-1.087)/.116));
+ h-=.253*exp(-sq((distance-1.32)/.083))*sm(.7,4,arc)*exp(-sq(D/10.67));
+ h+=.259*bell(D,arc+8.77*oval,8.1,1.79);
  return h
 }
 function xyz(t,y){
@@ -2816,20 +2896,20 @@ function norm(x,y,z){
 function blush(x,y,z){
   let X=abs(x),skin=C(china);
   if(z<9)return skin.multiplyScalar(.84);
-  skin.lerp(C(0xc64139),.51*bell(X-31.4,y+19.9-.026*x,14.88,10.46));
-  skin.lerp(C(0x996c62),.58*bell(X-E,y+3,15.11,10.23));
-  skin.lerp(C(0x846168),.29*bell(X-E,y+11.8,11.8,3.55));
-  skin.lerp(C(0x563224),.53*bell(X-32,y+4,4.94,6.34));
-  skin.lerp(C(0xe3897d),.28*bell(X,y+19,7.5,4.17));
-  skin.lerp(C(0x4c201e),.96*bell(X-3.81,y+21.68+.39*(X-3.82)-.024*x,1.46,.651));
+  skin.lerp(C(0xfa7b78),.487*bell(X-29.41,y+22.69-.019*x,13.31,8.17));
+  skin.lerp(C(0xd78670),.28*bell(X-E,y+5,15.11,10.23));
+  skin.lerp(C(0xd8938b),.11*bell(X-E,y+13.8,11.8,3.55));
+  skin.lerp(C(0xb77658),.22*bell(X-33,y+6,4.94,6.34));
+  skin.lerp(C(0xf69587),.22*bell(X,y+19,7.5,4.17));
+  skin.lerp(C(0x98544c),.59*bell(X-3.31,y+22.78+.218*(X-3.31)-.012*x,1.268,.534));
   let q=y-lipLine(x),h=q>0?2.41+1.02*exp(-sq((X-3)/2.35)):3.97;
-  let painted=sm(1.12,.56,sq(X/12.58)+sq(q/h));
-  skin.lerp(C(q>0?0x9b4144:0xc14c4e),painted*.99);
-  skin.lerp(C(0x501f28),.93*exp(-sq(q/.49))*sm(13.97,10.67,X));
-  skin.lerp(C(0x733532),.52*bell(X-12.56,q,1.12,1.21));
+  let painted=sm(1.12,.56,sq(X/10.57)+sq(q/h));
+  skin.lerp(C(q>0?0xc95557:0xe37776),painted*.99);
+  skin.lerp(C(0x984547),.78*exp(-sq(q/.41))*sm(11.83,8.79,X));
+  skin.lerp(C(0xb75552),.51*bell(X-10.48,q,1.12,1.21));
   const brow=sm(15,34,y)*sm(-10,41,z);
   const fringe=bell(X-39,y-8,8,29);
-  return skin.multiplyScalar((.77+.23*sm(-4,36,z))*(1-.18*brow-.09*fringe))
+  return skin.multiplyScalar((.77+.23*sm(-4,36,z))*(1-.115*brow-.078*fringe))
 }
 // All regions share a sampled seam. The back edges are extruded inwards,
 // remaining physically visible as the independent porcelain plates release.
@@ -2858,7 +2938,7 @@ function plates(head,jaw,A,low){
      if(k===0)eye+=mix(1.21,0,u)+.65*sin(u*TAU*2)*sign;
      if(k===3)eye+=sin(PI*u)*(2.2*sin(u*14+sign*2)+6.3*sign);
      if(a>1.5)eye=Y+.62;
-     let y=m==2?mix(-62,jawEdge(a*sign),v):m==0?mix(jawEdge(a*sign),eye,v):mix(eye,66,v);
+     let y=m==2?mix(-56,jawEdge(a*sign),v):m==0?mix(jawEdge(a*sign),eye,v):mix(eye,66,v);
      if(!low&&k===0){
        let drift=spline([[-62,0],[-42,-.011],[-34,0],[-28,.017],[-22,-.021],[-19,-.012],
           [-12,.051],[-8,.024],[-6,.034],[-3,-.005],[4,-.023],[9,-.063],[13,-.04],
@@ -2875,8 +2955,8 @@ function plates(head,jaw,A,low){
    if(!low&&isJaw&&k<2){
      const p=skin.geometry.attributes.position,open=p.clone();
      for(let i=0;i<p.count;i++){
-       const x=p.getX(i),y=p.getY(i),f=sm(12,6,abs(x))*sm(-49,-34,y);
-       open.setY(i,y-4.02*f*(1-.015*x));open.setZ(i,p.getZ(i)-.46*f)
+       const x=p.getX(i),y=p.getY(i),f=sm(10.3,5.2,abs(x))*sm(-47,-33,y);
+       open.setY(i,y-3.36*f*(1-.015*x));open.setZ(i,p.getZ(i)-.46*f)
      }
      skin.geometry.morphAttributes.position=[open];skin.updateMorphTargets();
      r.push((b,speech)=>skin.morphTargetInfluences[0]=speech*(1-b))
@@ -2910,29 +2990,29 @@ function plates(head,jaw,A,low){
 // Pivot about the glass, with a variable travel across the width. The ends
 // remain seated in the corners. A lash turns as a unit with its own root.
 function sleepingGlass(lid,A,sign){
- const span=11.07;
+ const span=11.92;
  function angle(x,closed){
    const t=max(-1,min(1,x*sign/span)),m=pow(max(0,1-t*t),.735);
-   const y=.62*t-.115+(closed?(-5.17-.35*t):(4.675-.53*t))*m;
+   const y=.62*t-.115+(closed?(-6.59-.38*t):(6.58-.48*t))*m;
    return Math.asin(y/sqrt(sq(R+.88)-sq(span*t)))
  }
  function curve(u,v){
-   let x=(u-.5)*22.42,h=sqrt(sq(R+.88)-sq(x)),a=mix(angle(x,false),1.87,v);
+   let x=(u-.5)*24.16,h=sqrt(sq(R+.88)-sq(x)),a=mix(angle(x,false),1.87,v);
    return [x,h*sin(a),h*cos(a)]
  }
  const shells=mesh(lid,A.lid,'sleep'+sign,()=>surface(58,24,curve,
-   (x,y,z,i)=>C(0xe9c5a8).lerp(C(0x9d6355),.45*exp(-Math.floor(i/59)/2.7))
+   (x,y,z,i)=>C(0xffdcc9).lerp(C(0xc18470),.38*exp(-Math.floor(i/59)/2.7))
     .multiplyScalar(1-.26*sm(4,12,abs(x))),false,(x,y,z)=>V(x,y,z).normalize().toArray()));
  let roots=[];
  const hair=mesh(lid,A.inner,'silkLashes'+sign,()=>{
-   const rr=rand(365+sign*93),parts=[pipe(Array.from({length:39},(_,i)=>curve(.015+.97*i/38,0)),t=>.128+.189*pow(sin(t*PI),.61),0x321a14,52,7)];
+   const rr=rand(365+sign*93),parts=[pipe(Array.from({length:39},(_,i)=>curve(.015+.97*i/38,0)),t=>.132+.223*pow(sin(t*PI),.61),0x321a14,52,7)];
    for(let i=0;i<75;i++){
      const cl=Math.floor(i/3),j=i%3-1,pitch=.46*sin(cl*3.31);
-     let k=.063+.857*(3*cl+1.68+pitch+.52*j+.23*(rr()-.5))/75;
+     let k=.082+.831*(3*cl+1.68+pitch+.52*j+.23*(rr()-.5))/75;
      const [x,y,z]=curve(.5+sign*(k-.5),0);
-     const length=(1.49+3.32*k)*(.72+.295*rr()+.1*sin(cl*1.63));
+     const length=(1.84+3.62*k)*(.72+.295*rr()+.1*sin(cl*1.63));
      const spread=sign*((k-.25)*1.88+.23*sin(cl*1.87)+.33*(rr()-.5)+j*.31);
-     const sweep=(.67+2.38*k)*(.77+.576*rr()),width=(.082+.059*k)*(.81+rr()*.34);
+     const sweep=(.86+3.09*k)*(.76+.571*rr()),width=(.081+.065*k)*(.81+rr()*.34);
      const tuft=pipe([[x,y,z],[x+spread*.27,y-.18,z+length*.34],
        [x+spread*.68,y+.37*sweep,z+length*.78],[x+spread,y+sweep,z+length]],
        t=>width*pow(1-t,.76),j?0x341d19:0x5c3b29,8,4);
@@ -2978,19 +3058,19 @@ function eyeAssembly(head,A,sign,low){
    },0xffffff,true,(x,y,z)=>V(x,y,z).normalize().toArray()));
  }else{
    mesh(ball,A.sclera,'sclera',()=>{
-     let a0=Math.asin(6.14/R);
+     let a0=Math.asin(7.69/R);
      return surface(76,45,(u,v)=>{
        let a=u*TAU,p=mix(a0,PI,v);
        return [R*cos(a)*sin(p),R*sin(a)*sin(p),R*cos(p)]
-     },(x,y,z)=>C(0xeee1ca).multiplyScalar(.85-.29*sm(1,9,y)-.27*sm(7.2,12.37,abs(x))),true)
+     },(x,y,z)=>C(0xfff6e9).multiplyScalar(1.-.125*sm(1,9,y)-.18*sm(7.2,12.37,abs(x))),true)
    });
    mesh(ball,A.iris,'iris',()=>surface(124,38,(u,v)=>{
-     let a=u*TAU,r=v*6.31;
-     return [r*cos(a),r*sin(a),11.37+1.37*v*v-.416*sm(.46,.42,v)]
+     let a=u*TAU,r=v*7.87;
+     return [r*cos(a),r*sin(a),11.33+.485*v*v-.224*sm(.46,.42,v)]
    },0xffffff,true));
    mesh(ball,A.glass,'dome',()=>surface(88,34,(u,v)=>{
      let a=u*TAU,p=v*1.12;
-     return [14.13*cos(a)*sin(p),14.13*sin(a)*sin(p),14.14*cos(p)+.69*exp(-sq(p/.344))]
+     return [14.13*cos(a)*sin(p),14.13*sin(a)*sin(p),14.14*cos(p)+.716*exp(-sq(p/.409))]
    },0x000000,true)).castShadow=false;
  }
  const adjust=low?null:sleepingGlass(lid,A,sign);
@@ -3020,8 +3100,8 @@ function eyeAssembly(head,A,sign,low){
        const p=xyz(sign*a,y);p[2]+=.21;return p
      }),t=>.36*pow(sin(PI*t),.48),0x4e221b,12,3));
      for(let i=0;i<(low?0:17);i++){
-       let u=(i+.5+.17*sin(i*4.63))/17,a=mix(.188,.581,u),y=eyeArc(a,false)-.37,[x,_,z]=xyz(sign*a,y);
-       out.push(pipe([[x,y,z],[x+sign*(u-.2)*.6,y-.59,z+.31],[x+sign*(u*1.15-.24+.19*sin(4*i)),y-1.12-.37*cos(8.1*i),z+.42]],t=>.093*(1-t),0x542622,5,4))
+       let u=(i+.5+.17*sin(i*4.63))/17,a=mix(.179,.592,u),y=eyeArc(a,false)-.156,[x,_,z]=xyz(sign*a,y);
+       out.push(pipe([[x,y,z],[x+sign*(u-.2)*.6,y-.59,z+.31],[x+sign*(u*1.15-.24+.19*sin(4*i)),y-.97-.318*cos(8.1*i),z+.43]],t=>.071*(1-t),0x784537,5,4))
      }
      return out
    });
@@ -3118,7 +3198,7 @@ export function headRig(spine,A,low){
  const aperture=low?null:throat(head,jaw,A);
  const damage=low?null:failureRig(head,jaw,A,a=>V(...xyz(a,jawEdge(a))));
  mesh(head,A.inner,q+'cavity',()=>[
-   ell(0,1,-13,48,54,34,0x070404,low?8:36),
+   ell(0,4,-10,46,45,34,0x070404,low?8:36),
    ell(0,-24,8,31.5,12.4,28.4,0x0c0402,low?7:28),
    ...(low?[]:[-1,1].map(i=>ell(i*E,Y,8,16.8,14.5,10.8,0x130b0b,23)))
  ]);
@@ -3178,12 +3258,13 @@ let fractureMap,marksMap;
 // The inner painted ring yields to the aperture in two catches. Shared
 // only by the hero surfaces, so the distant figures keep their own glass.
 const darkAdaptation={value:new T.Vector2()};
-export function stare(pupil,tarnish){darkAdaptation.value.set(pupil,tarnish)}
+const innocence={value:1};
+export function stare(pupil,tarnish,light=1){innocence.value=light;darkAdaptation.value.set(pupil,tarnish)}
 const chin={value:new T.Vector3()};
 export function shadeCollar(head){
   chin.value.set(0,-38,13).applyMatrix4(head.matrixWorld);
 }
-const uniforms={chin,darkAdaptation,practicals:{value:new T.Vector4(1,1,1,0)},failure:{value:0}};
+const uniforms={innocence,chin,darkAdaptation,practicals:{value:new T.Vector4(1,1,1,0)},failure:{value:0}};
 // Track both pinches in metres. Screen-space AO cannot see the supporting
 // hand on the far side of a sleeve, or the gap inside each brass petal.
 const pads={value:Array.from({length:8},()=>new T.Vector4())};
@@ -3247,18 +3328,18 @@ const glaze = {
   sclera:['',
     String.raw`vec2 glassXY=finePos.xy;
       float join=abs(glassXY.x);
-      float radius2=length(glassXY*vec2(.077,.159));
+      float radius2=length(glassXY*vec2(.074,.131));
       float rim=smoothstep(.67,1.11,radius2);
       float wisp=enamelNoise(glassXY*vec2(.34,3.14))-.5;
-      diffuseColor.rgb*=(vec3(1.,.995,.987)-rim*vec3(.29,.397,.417)+.044*wisp)*(1.-.837*darkAdaptation.y);
+      diffuseColor.rgb*=(vec3(1.,.995,.987)-rim*vec3(.235,.32,.337)+.044*wisp)*(1.-.837*darkAdaptation.y);
       float stain=enamelNoise(glassXY*.34)*.39+enamelNoise(glassXY*3.8)*.12;
-      diffuseColor.rgb*=mix(vec3(.898,.918,.93),vec3(.631,.393,.275),
+      diffuseColor.rgb*=mix(vec3(1.,.994,.983),vec3(.81,.56,.462),
         smoothstep(6.,12.5,join)*(.51+stain));`,
-    'outgoingLight*=(1.-.9998*practicals.w)*(.977-.595*smoothstep(-1.,6.,finePos.y));'],
+    'outgoingLight*=(1.-.9998*practicals.w)*(1.04+.032*innocence-.465*smoothstep(-1.,7.,finePos.y));'],
   porcelain:[
     'roughnessFactor *= .89+.21*enamelNoise(finePos.xy*1.8);',
     String.raw`vec2 xy=finePos.xy+.35*finePos.z;
-    float fissure=enamelHairline(xy*.105);
+    float fissure=enamelHairline(xy*.105)*(1.-.935*innocence);
     float age=smoothstep(.17,.83,enamelNoise(xy*.056));
     float grain=enamelNoise(xy*8.);
     float fine=1.-smoothstep(.056,.255,length(fwidth(xy)));
@@ -3311,7 +3392,7 @@ const glaze = {
       diffuseColor.rgb*=vec3(.993,.975,.913)*(.71+.31*twist+.189*tea);
       normal=normalize(normal+vec3(dFdx(twist),dFdy(twist),0.)*.14);`,''],
   iris:['',
-    String.raw`vec2 p=finePos.xy/6.31;
+    String.raw`vec2 p=finePos.xy/7.87;
       vec3 ray=normalize(refract(-normalize(vViewPosition),normal,1./1.51));
       // The painted iris sits behind the glass. Resolve the incident
       // ray along object-space tangents so the refraction turns with the eye.
@@ -3327,8 +3408,8 @@ const glaze = {
       float outer=smoothstep(.71,.957,r);
       float micro=enamelNoise(vec2(t*4.57+.77*sin(t*.82+11.*r),r*12.47));
       float whirl=enamelNoise(vec2(t*.744+.68*cos(14.*r),r*18.6));
-      vec3 pigment=mix(vec3(.002,.013,.035),vec3(.053,.17,.303),f*.42+line*.54);
-      float core=.428+.442*darkAdaptation.x+.016*(f-.5)+.016*(line-.5);
+      vec3 pigment=mix(vec3(.002,.013,.035),vec3(.064,.191,.361),f*.42+line*.54);
+      float core=.52+.354*darkAdaptation.x+.016*(f-.5)+.016*(line-.5);
       float tendril=enamelNoise(vec2(t*1.2+2.2*sin(r*8.+.22*t),r*8.));
       float corona=1.-smoothstep(.012,.12,abs(r-.552-.092*tendril));
       float fibers=pow(enamelNoise(vec2(4.92*t+f*2.3,r*2.35)),2.);
@@ -3338,17 +3419,17 @@ const glaze = {
       pigment=mix(pigment,vec3(.15,.17,.13),.56*(1.-smoothstep(.47,.66,r)));
       pigment+=vec3(.054,.076,.114)*exp(-pow(13.*abs(r-.78+.06*f),2.))*line;
       float suns=exp(-pow(abs(r-.481-.102*whirl-.047*line)*22.,2.));
-      pigment+=vec3(.455,.226,.072)*suns*(.19+.82*line)*(.937-.472*micro);
+      pigment+=vec3(.271,.167,.049)*suns*(.19+.82*line)*(.937-.472*micro);
       pigment*=1.-outer*.339;
       float lens=exp(-pow(abs(r-.792)*6.6,2.))*smoothstep(-.16,.73,-p.y);
-      pigment+=vec3(.072,.173,.197)*lens*(.65+.41*micro);
+      pigment+=vec3(.045,.129,.183)*lens*(.65+.41*micro);
       vec3 vitrum=vec3(.0005,.0009,.0015)+vec3(.002,.009,.014)*smoothstep(.21,.437,r);
       float edgeAA=.013+clamp(fwidth(r)*.35,0.,.078);
       float brass=exp(-pow(abs(r-core-.024)*46.,2.))*(.52+.48*line);
       pigment+=darkAdaptation.x*brass*vec3(.18,.084,.022);
       vitrum*=1.-.836*darkAdaptation.x;
       diffuseColor.rgb=mix(vitrum,pigment,smoothstep(core-edgeAA,core+edgeAA,r)*limbus);
-      diffuseColor.rgb*=(1.-.98*practicals.w)*(.40+1.24*(1.-smoothstep(-.76,.52,p.y)));`,
+      diffuseColor.rgb*=(1.-.98*practicals.w)*(.40+1.24*(1.-smoothstep(-.76,.52,p.y))+.257*innocence);`,
     'outgoingLight*=(1.-.9998*practicals.w)*(1.-.64*darkAdaptation.x);'
   ],
   cornea:['','',
@@ -3360,9 +3441,9 @@ const glaze = {
       vec2 aperture=viewN.xy+vec2(.268,-.194);
       float blink=smoothstep(1.48,4.2,finePos.z)*(1.-smoothstep(5.9,9.,length(finePos.xy)));
       float dust=exp(-dot(aperture,aperture)*92.);
-      vec2 second=aperture-vec2(.094,-.047);
-      float sharp=exp(-dot(aperture,aperture)*1890.)+.51*exp(-dot(second,second)*3900.);
-      spots+=blink*practicals.z*(vec3(.121,.146,.178)*dust+vec3(1.71,1.54,1.245)*sharp);
+      vec2 second=aperture-vec2(.118,-.102);
+      float sharp=exp(-dot(aperture,aperture)*(1890.-1120.*innocence))+.71*exp(-dot(second,second)*(3900.-2050.*innocence));
+      spots+=blink*practicals.z*(vec3(.121,.146,.178)*dust+vec3(2.61,2.42,2.26)*sharp);
       float rimCatch=smoothstep(.31,.62,length(viewN.xy));
       float apron=smoothstep(.16,.43,-viewN.y)*(1.-smoothstep(.46,.71,-viewN.y));
       float glow=.032+.087*rimCatch+.118*apron;
@@ -3380,33 +3461,37 @@ glaze.lids=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  float lashRoot=1.-smoothstep(.0,.09,fineUV.y);
  float fold=exp(-pow(abs(fineUV.y-.263+.021*sin(fineUV.x*3.14))*34.,2.));
  float shadow=exp(-pow(abs(fineUV.y-.146)*9.4,2.))*(.58+abs(fineUV.x-.5));
- diffuseColor.rgb*=vec3(.86,.78,.75)*(1.-.11*lashRoot-.11*fold-.228*shadow);
+ diffuseColor.rgb*=vec3(1.,.945,.91)*(1.-.08*lashRoot-.078*fold-.139*shadow);
  roughnessFactor+=lashRoot*.078;`,glaze.porcelain[2]];
 glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
- float jawShade=(1.-smoothstep(-61.,-48.,finePos.y))*(1.-smoothstep(13.,41.,finePos.z));
+ // Warm diffuse scatter under a milk-white slip. Let the stark blue and
+ // soot tones take over as the room goes dark.
+ float scatter=innocence*smoothstep(15.,42.,finePos.z);
+ diffuseColor.rgb*=1.+scatter*vec3(.185,.204,.22);
+ float jawShade=(1.-smoothstep(-55.,-44.,finePos.y))*(1.-smoothstep(13.,41.,finePos.z));
  diffuseColor.rgb*=1.-jawShade*vec3(.32,.37,.41);
  float fringeLine=32.87-.0067*pow(abs(finePos.x+7.),2.)+1.1*sin(finePos.x*.32);
  float underFringe=smoothstep(-11.,3.6,finePos.y-fringeLine)*smoothstep(8.,32.,finePos.z);
  diffuseColor.rgb*=1.-vec3(.41,.49,.52)*underFringe;
  float brush=(abs(finePos.x)-8.72)/25.9;
- float arch=9.69+3.05*sin(.041+brush*2.91)-brush*2.06+sign(finePos.x)*.61;
+ float arch=8.29+3.6*sin(.041+brush*2.91)-brush*1.05+sign(finePos.x)*.22;
  float falloff=abs(finePos.y-arch)/(1.31-.86*clamp(brush,.0,1.));
  float mark=(1.-smoothstep(.58,1.19,falloff))*smoothstep(.0,.12,brush)*(1.-smoothstep(.72,1.,brush));
  vec3 brushMarks=texture2D(marks,finePos.xy/128.+.5).rgb*smoothstep(20.,35.,finePos.z);
  float ink=1.-(1.-.387*mark)*(1.-.877*brushMarks.r);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.053,.026),ink*step(24.,finePos.z));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.196,.093,.042),ink*step(24.,finePos.z));
  vec2 face=vec2(abs(finePos.x),finePos.y);
  float paintedFace=smoothstep(21.,35.,finePos.z);
- vec2 around=face-vec2(20.25,-3.85);
- around.y-=.62*around.x/11.07;
- float sideEye=clamp(around.x/11.07,-1.,1.);
- float rimRise=around.y>0.?6.32-.53*sideEye:5.02+.35*sideEye;
- float socket=sqrt(pow(abs(around.x)/11.07,2.)+pow(abs(around.y)/rimRise,1.36054));
+ vec2 around=face-vec2(20.25,-5.84);
+ around.y-=.62*around.x/11.92;
+ float sideEye=clamp(around.x/11.92,-1.,1.);
+ float rimRise=around.y>0.?7.91-.48*sideEye:6.44+.38*sideEye;
+ float socket=sqrt(pow(abs(around.x)/11.92,2.)+pow(abs(around.y)/rimRise,1.36054));
  float lidShadow=exp(-pow(abs(socket-.99)*2.87,2.))*paintedFace;
  float eyeFold=exp(-pow(abs(socket-1.31)*16.5,2.))*.21*paintedFace;
  float blueVeil=exp(-dot(around/vec2(16.,11.),around/vec2(16.,11.)))*paintedFace;
- diffuseColor.rgb*=1.-vec3(.07,.14,.186)*blueVeil-vec3(.297,.373,.411)*lidShadow-.372*eyeFold;
- float cheek=length((face-vec2(29.,-20.))/vec2(10.,8.7));
+ diffuseColor.rgb*=1.-(vec3(.13,.21,.258)*blueVeil+vec3(.37,.437,.457)*lidShadow+.45*eyeFold)*(1.-.73*innocence);
+ float cheek=length((face-vec2(29.,-22.8))/vec2(10.,8.7));
  float dapple=enamelNoise(finePos.xy*.66)+.5*enamelNoise(finePos.xy*3.7);
  diffuseColor.rgb*=1.-.14*dapple*exp(-cheek*cheek)*vec3(.12,1.,.81);
  // Sparse hand-spattered umber under the top glaze, strongest over the blush.
@@ -3421,18 +3506,18 @@ glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  float lidLip=exp(-pow(24.*abs(socket-1.089),2.))*lowerLid;
  float lidPaint=exp(-pow(19.*abs(socket-1.033),2.))*lowerLid;
  float rimTarnish=exp(-pow(6.*abs(socket-1.175),2.))*lowerLid;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.397,.181,.093),.55*lidLip);
- diffuseColor.rgb*=1.-.25*lidPaint;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.397,.181,.093),.34*lidLip);
+ diffuseColor.rgb*=1.-.167*lidPaint;
  diffuseColor.rgb+=vec3(.052,.019,.018)*rimTarnish;
  roughnessFactor-=.213*lidLip;
- float innerCorner=exp(-pow(length((around-vec2(-10.51,-.66))/vec2(1.27,.662)),2.))*paintedFace;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.088,.057),.669*innerCorner);
+ float innerCorner=exp(-pow(length((around-vec2(-11.41,-.66))/vec2(1.27,.662)),2.))*paintedFace;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.088,.057),.41*innerCorner);
  roughnessFactor-=(.122*innerCorner);
  float eyelidLine=exp(-pow(27.*abs(socket-1.035),2.))*paintedFace;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.097,.064),.235*eyelidLine);
  roughnessFactor-=.09*eyelidLine;
- float irisStain=exp(-pow(length((face-vec2(22.4,-12.4))/vec2(11.,2.8)),2.));
- diffuseColor.rgb*=1.-irisStain*vec3(.14,.17,.084)*paintedFace;
+ float irisStain=exp(-pow(length((face-vec2(22.4,-15.3))/vec2(11.,2.8)),2.));
+ diffuseColor.rgb*=1.-irisStain*vec3(.045,.082,.056)*paintedFace;
  // Surface dirt catches in the unglazed seam below the glass, down to
  // the capillary seams of the cheek. The marks live in fired millimetres.
  float patina=darkAdaptation.y*paintedFace;
@@ -3444,40 +3529,42 @@ glaze.plates=[glaze.porcelain[0],glaze.porcelain[1]+String.raw`
  float frost=patina*clamp(hollow+.48*seep+.32*irisStain,0.,1.);
  diffuseColor.rgb*=1.-frost*vec3(.87,.923,.885);
  roughnessFactor-=.105*seep*patina;
- float corner=length((face-vec2(12.43,-31.98+finePos.x*.05))/vec2(1.83,1.24));
+ float corner=length((face-vec2(10.42,-31.13+finePos.x*.015))/vec2(1.83,1.24));
  diffuseColor.rgb*=1.-exp(-corner*corner)*.33*paintedFace;
- float paintLips=(1.-smoothstep( .61,1.,length((face-vec2(0.,-33.22))/vec2(12.77,4.61))))*paintedFace;
- float cupid=-33.26+.43*cos(face.x*.66)*exp(-pow(face.x/4.9,2.))+
- (1.37+.047*finePos.x)*pow(face.x/12.54,2.)*exp(.85-.82*pow(face.x/12.54,2.));
+ float paintLips=(1.-smoothstep( .61,1.,length((face-vec2(0.,-32.32))/vec2(10.65,4.61))))*paintedFace;
+ float cupid=-32.32+.31*cos(face.x*.735)*exp(-pow(face.x/4.16,2.))+
+ (1.19+.015*finePos.x)*pow(face.x/10.42,2.)*exp(1.02-1.03*pow(face.x/10.42,2.));
  float lipY=face.y-cupid;
  float rimY=lipY>0.?2.41+1.02*exp(-pow(abs(face.x-3.)/2.35,2.)):3.97;
- float shape=length(vec2(face.x/12.58,lipY/rimY));
+ float shape=length(vec2(face.x/10.57,lipY/rimY));
  float rougeLip=(1.-smoothstep(.871,1.018,shape+.029*(dapple-.7)))*paintedFace;
  float polish=smoothstep(.23,1.69,abs(lipY))*rougeLip;
- vec3 dye=mix(vec3(.571,.088,.098),vec3(.362,.055,.048),smoothstep(-.42,.24,lipY));
+ vec3 dye=mix(vec3(.823,.209,.197),vec3(.643,.117,.134),smoothstep(-.42,.24,lipY));
  diffuseColor.rgb=mix(diffuseColor.rgb,dye*(.91+.094*dapple),.71*polish);
+ float glossLip=exp(-pow(length(vec2((finePos.x+1.24)/3.04,(lipY+2.28)/.59)),2.))*polish;
+ diffuseColor.rgb+=glossLip*vec3(.123,.079,.078);
  float lipGrain=enamelNoise(vec2(finePos.x*3.68,lipY*.45));
- diffuseColor.rgb*=1.-.52*exp(-pow(abs(lipY)*2.1,2.))*rougeLip+.174*(lipGrain-.46)*polish;
+ diffuseColor.rgb*=1.-.371*exp(-pow(abs(lipY)*2.29,2.))*rougeLip+.087*(lipGrain-.46)*polish;
  float lipRim=exp(-pow(abs(shape-.947)*17.87,2.))*paintedFace;
- diffuseColor.rgb*=1.-vec3(.14,.21,.27)*lipRim;
- roughnessFactor=clamp(roughnessFactor- .208*polish,.125,.68);
+ diffuseColor.rgb*=1.-vec3(.051,.119,.126)*lipRim;
+ roughnessFactor=clamp(roughnessFactor- .186*polish,.125,.68);
  diffuseColor.rgb*=1.-paintLips*(.068+.08*enamelNoise(finePos.xy*vec2(5.,.74)));
  // Tiny spots of exposed bisque below the pigments.
  vec3 scuff=vec3(.83,.634,.461)*(.68+.31*dapple);
- float unpainted=.67*brushMarks.g;
+ float unpainted=.67*brushMarks.g*(1.-.84*innocence);
  diffuseColor.rgb=mix(diffuseColor.rgb,scuff,unpainted);
- float stress=brushMarks.b;
+ float stress=brushMarks.b*(1.-.972*innocence);
  diffuseColor.rgb*=1.-vec3(.76,.887,.93)*stress;
  float bevel=stress*.72-unpainted*.33;
  normal=normalize(normal+vec3(dFdx(bevel),dFdy(bevel),0.)*.36);
  roughnessFactor+=.16*stress+.16*unpainted;
  float contourNose=length((face-vec2(5.,-20.))/vec2(3.53,2.73));
  float nostrilFold=exp(-pow(9.73*abs(contourNose-.98),2.))*smoothstep(4.5,6.9,face.x)*(1.-smoothstep(-20.,-18.,face.y));
- diffuseColor.rgb*=1.-.17*nostrilFold*paintedFace;
- float nostril=face.y+21.68+.39*(face.x-3.82)-.024*finePos.x;
- float underNose=1.-smoothstep(.463,1.238,length(vec2(face.x-3.82,nostril)/vec2(1.52,.692)));
+ diffuseColor.rgb*=1.-.06*nostrilFold*paintedFace;
+ float nostril=face.y+22.78+.218*(face.x-3.31)-.012*finePos.x;
+ float underNose=1.-smoothstep(.463,1.238,length(vec2(face.x-3.31,nostril)/vec2(1.27,.588)));
  float noseWing=exp(-pow(length((face-vec2(6.1,-20.35))/vec2(2.1,1.36)),2.));
- diffuseColor.rgb*=1.-paintedFace*(.662*underNose+.06*noseWing)*vec3(.8,.97,1.);
+ diffuseColor.rgb*=1.-paintedFace*(.373*underNose+.025*noseWing)*vec3(.8,.97,1.);
  vec2 edgeMM=min(fineUV,1.-fineUV)*vec2(14.,34.);
  float dist=min(edgeMM.x,edgeMM.y);
  float width=.012+.296*failure;
@@ -3530,7 +3617,7 @@ function satin(type,opts){
 }
 const hero={
   skin:satin('porcelain',{roughness:.419,clearcoat:.261,clearcoatRoughness:.292,ior:1.39}),
-  plates:satin('plates',{roughness:.409,clearcoat:.291,clearcoatRoughness:.27,ior:1.39}),
+  plates:satin('plates',{roughness:.467,clearcoat:.252,clearcoatRoughness:.313,ior:1.39}),
   lid:satin('lids',{roughness:.447,clearcoat:.196,clearcoatRoughness:.329,ior:1.39}),
   velvet:satin('velvet',{roughness:.84,sheen:.64,sheenColor:0xb93143,sheenRoughness:.68,side:T.DoubleSide}),
   silk:satin('silk',{roughness:.31,side:T.DoubleSide}),
@@ -3560,6 +3647,7 @@ varying vec3 finePos;
 varying vec2 fineUV;
 varying vec3 eyeWorld;
 uniform vec2 darkAdaptation;
+uniform float innocence;
 uniform vec4 practicals; // tree, hearth, room, retreat
 uniform float failure;
 float enamelHash(vec2 p) {
@@ -3686,6 +3774,20 @@ export function trunk(base,spine,A,low){
       })
    ])
  ]);
+ const frill=!low&&mesh(spine,A.lace,'Gathered neck frill',()=>{
+   // Bias-cut batiste folds back at the edge. Individual scallops
+   // rise above the braid but stay below the chin's sweep.
+   const fold=(a,t)=>{
+     const wave=cos(22*a+.25*t);
+     const r=18.12+.96*sin(PI*t)+1.87*t*t+.97*t*wave;
+     return [r*sin(a),115.6+5.3*t+(.85*wave+.26*cos(7*a))*t*t,r*cos(a)]
+   };
+   return [
+     surface(176,8,(u,t)=>fold(TAU*u,t),(x,y,z)=>
+       C(0xfff2dd).multiplyScalar(.71+.32*sm(116,120,y))),
+     makeRing(a=>fold(a,1),.43,0xfff5dd,176,5)
+   ]
+ });
  mesh(spine,A.silk,q+'belt',()=>[
    lathe([[31,40,32],[34,40,32],[37,39,31],[44,38,30],[46,39,30]],silk,N*2,low?3:12,.014),
    ...bow(21,low,wine).map(g=>g.translate(0,94,37.5)),
@@ -3769,7 +3871,7 @@ export function trunk(base,spine,A,low){
    }
    m.updateMorphTargets();
  }
- return {key,skirt}
+ return {key,skirt,frill}
 }
 // Old shell buttons have a dished face with two drilled holes. A loop of
 // silk still hangs from the empty place on Eleanor's left cuff.
@@ -3808,7 +3910,7 @@ export function craftArm(spine,A,i,low){
      const r=mix(15.7,5.88,v)+.67*d*sin(PI*v);
      return [r*sin(a),-46.9-v*7.12-.79*d*sin(PI*v),r*cos(a)]
    },(x,y,z)=>C(0x821127).multiplyScalar(.34+.66*sm(5,14,sqrt(x*x+z*z)))),
-   makeRing(a=>[6.78*sin(a),-53.21,6.78*cos(a)],.76,0xc68c56,58,6)
+   makeRing(a=>[6.78*sin(a),-53.21,6.78*cos(a)],.76,0x651325,58,6)
  ]);
  mesh(elbow,A.skin,q+'buttons'+i,()=>{
    let out=[];
@@ -3827,6 +3929,16 @@ export function craftArm(spine,A,i,low){
    ell(0,.8,0,7.98,8.7,7.63,skin,N),
    ell(0,-23,0,10.81,11.5,4.71,skin,8),ell(-i*9,-13,0,4,8.9,5,skin,7)
  ]:porcelainHand(i));
+ // A softly gathered inner sleeve follows the rotating hand. It tucks
+ // beneath the lined cuff even when the palm turns across the bear.
+ if(!low)mesh(wrist,A.velvet,'wrist facing',()=>[
+   surface(84,18,(u,t)=>{
+     const a=TAU*u,bend=sin(14*a+.56*t)+.53*cos(7*a),
+       r=8.85+1.43*sin(t*PI)+.47*bend*sm(0,.61,t)-6.3*sm(.5,1,t);
+     return [r*sin(a),-3.78+11.94*t,r*.93*cos(a)]
+   },(x,y)=>C(wine).multiplyScalar(.48+.56*sm(4,-3,y))),
+   makeRing(a=>[8.88*sin(a),-3.78,8.25*cos(a)],.59,0xe7c58b,72,6)
+ ]);
  return {shoulder,elbow,wrist,hand,side,i}
 }
 export function craftLeg(base,A,i,low){
@@ -3863,7 +3975,7 @@ function paw(shape){
    const pressure=x>0?
      4.35*exp(-sq((x-12.06)/6.1)-sq((y-10.81-.4*(x-12))/4.26))+
      2.13*exp(-sq((x-19.12)/5.3)-sq((y-16.48)/5.05)):
-     1.79*exp(-sq((x+20.17)/6.44)-sq((y-14.07)/5.41));
+     2.07*exp(-sq((x+20.17)/6.44)-sq((y-14.07)/5.41));
    const dent=pressure*sm(5,24,z),shade=1-.35*sm(0,3.65,dent);
    p.setZ(i,z-dent);
    color.setXYZ(i,color.getX(i)*shade,color.getY(i)*shade,color.getZ(i)*shade);
@@ -3964,7 +4076,7 @@ export function makeMarks(){
  const ink='#ff0000',chip='#00ff00',old='#0000ff'
  for(const side of [-1,1]){
    // Fan out small pressure strokes from the drawn eyebrow.
-   const arch=t=>9.69+3.05*sin(.041+t*2.91)-t*2.06+side*.61
+   const arch=t=>8.29+3.6*sin(.041+t*2.91)-t*1.05+side*.22
    for(let i=0;i<78;i++){
      let root=(i+R()*.67)/79,span=(.059+R()*.18)*(1.1-.48*root)
      let height=(R()-.48)*(2.57-1.48*root),rise=1.09*(1-root)+.34*R()-.35
@@ -3976,15 +4088,15 @@ export function makeMarks(){
    // Fine strokes painted along the underside of the rotating eye.
    for(let i=0;i<24;i++){
      const q=-.83+(i+R()*.58)*.074,h=Math.pow(1-q*q,.735)
-     const x=20.25+11.07*q,y=-3.85+.62*q-(5.02+.35*q)*h
+     const x=20.25+11.92*q,y=-5.84+.62*q-(6.44+.38*q)*h
      const reach=.86+R()*.8+(q+.4)*.68
-     stroke(ink,.38+.44*R(),.089+R()*.077,7,t=>[side*(x+t*reach*(q*.78+.17+t*.3)),y-.24-t*reach*(1.13-.47*q*q)])
+     stroke(ink,.24+.37*R(),.089+R()*.077,7,t=>[side*(x+t*reach*(q*.78+.17+t*.3)),y-.24-t*reach*(1.13-.47*q*q)])
    }
    for(let k=0;k<3;k++){
      const off=k*.22
      stroke(ink,.49-k*.072,.26-k*.027,78,t=>{
        const q=1.92*t-.96
-       return [side*(20.25+11.07*q),-3.85+.62*q-(5.14+.35*q+off)*Math.pow(1-q*q,.735)]
+       return [side*(20.25+11.92*q),-5.84+.62*q-(6.56+.38*q+off)*Math.pow(1-q*q,.735)]
      })
    }
    for(let i=0;i<270;i++){
@@ -4131,24 +4243,31 @@ function fingers(mesh,i,spread,curl){
    grasp.boundingSphere.radius+=15
    hands.set(mesh,{rest,grasp})
  }
- const {rest,grasp}=hands.get(mesh)
+ const pose=hands.get(mesh),{rest,grasp}=pose
  mesh.geometry=grasp
+ if(pose.spread===spread&&pose.curl===curl)return
+ pose.spread=spread;pose.curl=curl
  const a=rest.attributes.position.array,b=rest.attributes.normal.array
  const p=grasp.attributes.position,n=grasp.attributes.normal
- // craftArm appends five digits. Each tube, ellipsoidal tip and inlaid
- // nail follows the same knuckle, leaving the shorter thumb untouched.
- const vertices=14*10+13*10+13*13
- const base=p.count-5*vertices
- for(let k=3*base;k<3*(base+4*vertices);k+=3){
-   const x=a[k],y=a[k+1],z=a[k+2]
-   if(y>=-17)continue
-   const id=Math.floor((k/3-base)/vertices),joint=i*(id-1.5)*4.93
-   const angle=spread*(joint/8)*S(-17,-23,y)
-   const flex=curl*S(-20,-27,y)*(.57+id*.18)
+ // Bending follows the longitudinal section of the casting, including
+ // the nail inlays. Spread changes in the webs, staying constant across
+ // each pad. Keep the thenar mound, thumb and heel on the wrist.
+ for(let k=0;k<a.length;k+=3){
+   const x=a[k],d=-a[k+1]-24,z=a[k+2]-1,u=i*x
+   if(d<=0)continue
+   const finger=S(-6.3,-4.6,u)+S(-.85,.85,u)+S(4.55,6.3,u)
+   const side=finger-1.5,axis=i*side*5.35
+   const angle=.33*spread*i*side*S(0,5,d)
+   // Roll the first eight millimetres into a continuous arc, then
+   // carry the end of the finger and its nail together on the tangent.
+   const length=Math.min(8,d),tail=d-length
+   const curvature=curl*(.58+.055*finger)/8,flex=curvature*length
    const c=Math.cos(angle),s=Math.sin(angle),h=Math.cos(flex),g=Math.sin(flex)
-   const pos=h*(y+24)-g*(z-1)-5,nor=h*b[k+1]-g*b[k+2]
-   p.setXYZ(k/3,joint+c*(x-joint)-s*pos,-19+s*(x-joint)+c*pos,1+g*(y+24)+h*(z-1))
-   n.setXYZ(k/3,c*b[k]-s*nor,s*b[k]+c*nor,g*b[k+1]+h*b[k+2])
+   const along=(curvature>1e-6?g/curvature:length)+tail*h+z*g
+   const depth=-(curvature>1e-6?(1-h)/curvature:0)-tail*g+z*h
+   const ny=h*b[k+1]-g*b[k+2]
+   p.setXYZ(k/3,axis+c*(x-axis)+s*along,-24+s*(x-axis)-c*along,1+depth)
+   n.setXYZ(k/3,c*b[k]-s*ny,s*b[k]+c*ny,g*b[k+1]+h*b[k+2])
  }
  p.needsUpdate=n.needsUpdate=true
 }
@@ -4758,7 +4877,7 @@ function combLines(side){
 
 function bank(out,side){
  const r=rand(9271+side*106),lines=combLines(side)
- const n=57,m=137
+ const n=53,m=131
  const tooth=side*.41
  const grid=[],up=[],shades=[]
  for(let i=0;i<=n;i++){
@@ -4781,11 +4900,17 @@ function bank(out,side){
      const a=TAU*(11.3*v+.14*sin(21*v+8*t+tooth)+.17*cos(36*v+tooth)+.09*drift)
      const groove=pow(.5+.5*cos(a),3),flute=cos(a*2.3+.23*sin(a*3.1)+1.2*t)
      const crest=sin(16*v+1.1*t+tooth)+.52*sin(32*v-3.8*t+side)
-     const loft=2.11-2.17*groove+.43*flute+1.31*crest
+     const loft=2.21-2.62*groove+.49*flute+1.52*crest
      const edge=sm(0,.054,v)*sm(1,.956,v)
      const rim=sm(.235,.102,v)
-     const lift=loft*root*tuck*edge+rim*(1.67+.81*sin(t*8+side))*root*sm(.92,.59,t)
+     const lift=loft*root*tuck*edge+rim*(2.86+.81*sin(t*8+side))*root*sm(.92,.59,t)
      p.addScaledVector(axis,lift)
+     // Lift the two banks gently away from the part, then narrow them
+     // again at the clasps. Preserve the height of the planted roots.
+     const puff=sm(.009,.209,t)*sm(.902,.411,t)*sm(.946,.67,v)
+     p.x+=side*6.63*puff
+     p.y+=2.14*puff-2.32*rim*root*sm(.721,.448,t)
+     p.z+=4.74*puff*sm(.582,.26,v)
      // The front strands turn back under the clip. Leave room for the
      // opening temple pieces and tuck the rest beneath the silk band.
      const hollow=(1-end)*sm(31,19,p.y)*sm(26,38,abs(p.x))*sm(-21,-7,p.z)
@@ -4795,9 +4920,9 @@ function bank(out,side){
      const k=i+j*(n+1)
      grid[k]=p;up[k]=axis
      const dye=.5+.21*cos(22*v+.5*side)+.16*sin(46*v+side)+.12*flute
-     const tint=C(0xb9814e).lerp(C(0xdeb078),dye)
+     const tint=C(0xc08b51).lerp(C(0xf6cd8e),dye)
      const depth=(.26+.74*root)*(.52+.48*tuck)*(.58+.42*edge)
-     const catchPin=sm(21,5,Math.hypot(abs(p.x)-54,p.y-30,p.z-39))
+     const catchPin=sm(23,6,Math.hypot(abs(p.x)-57,p.y-33,p.z-42))
      shades[k]=tint.multiplyScalar(depth*(.97-.32*groove+.071*crest-.27*catchPin))
    }
  }
@@ -4824,7 +4949,7 @@ function bank(out,side){
    const k=i+j*(n+1),h=k+n+1
    return grid[k].clone().lerp(grid[k+1],x-i).lerp(grid[h].clone().lerp(grid[h+1],x-i),y-j)
  }
- const count=163
+ const count=138
  for(let j=0;j<count;j++){
    const front=j<29,root=j>=count-43,bundle=j%7===1&&!root
    const phase=TAU*r(),span=root?.12+.26*r():.63+.33*r(),start=root?.0001:(1-span)*r()
@@ -4832,7 +4957,7 @@ function bank(out,side){
    const w=(bundle?.16+.29*r():.051+.082*r())
    const loft=root?.79+1.82*r():.74+3.6*pow(r(),2.3)
    const hue=shades[Math.round(.37*n)+Math.round(v0*m)*(n+1)].clone().multiplyScalar(.62+.92*r())
-   const steps=root?12:front?38:28,offset=r(),strand=[],lat=[],shade=[]
+   const steps=root?12:front?35:24,offset=r(),strand=[],lat=[],shade=[]
    for(let k=0;k<=steps;k++){
      const u=k/steps,t=start+span*u,arch=sin(PI*u)
      const v=max(0,min(.997,v0+.013*arch*sin(phase+7*t)))
@@ -4881,9 +5006,9 @@ void directHair(const in IncidentLight lamp,const in vec3 point,const in vec3 N,
  float longitudinal=dot(directionOfHair,H)+tiltOfHair;
  float a=longitudinal-.057*nh;
  float b=longitudinal+.161*nh;
- vec3 gloss=vec3(.095,.094,.09)*exp2(-129.*a*a)
-           +vec3(.048,.035,.026)*exp2(-18.*b*b);
- sum.directDiffuse+=lamp.color*(.082+.912*nl)*BRDF_Lambert(mat.diffuseColor);
+ vec3 gloss=vec3(.106,.104,.096)*exp2(-111.*a*a)
+           +vec3(.057,.045,.033)*exp2(-22.*b*b);
+ sum.directDiffuse+=lamp.color*(.106+.882*nl)*BRDF_Lambert(mat.diffuseColor);
  sum.directSpecular+=lamp.color*gloss*(nl*sheenOfHair*(.32+.68*nh));
 }
 #undef RE_Direct
@@ -4899,7 +5024,7 @@ import {V,C,surface,mix,sm,sin,cos,pow,PI,TAU,min,max,abs} from './dollForm.js'
 // The darker foundation sits under the parted locks and inside the curls.
 export function foundation(){
  const edge=a=>2.12-1.20*sm(-.045,.769,cos(a))-.18*sm(.49,.031,abs(a+.224))
- const cap=surface(66,24,(u,v)=>{
+ const cap=surface(62,21,(u,v)=>{
    const a=(u-.5)*TAU,b=edge(a)*v
    const seam=sm(1.1,1.33,b)*sm(-.25,.35,cos(a))
    const radius=sin(b)*(1-.23*sm(1.65,2.12,b)-.104*seam)
@@ -4939,7 +5064,7 @@ export function lock(out,r,points,{width,depth,n=38,m=14,scalp=false,twist=0,sha
  const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)))
  curve.arcLengthDivisions=3*n
  const path=curve.getSpacedPoints(n),normal=[],across=[],size=[]
- const seed=TAU*r(),base=C(0xdfae70).lerp(C(0xac774a),r()*.85).multiplyScalar(shade)
+ const seed=TAU*r(),base=C(0xf3c989).lerp(C(0xbb8043),r()*.85).multiplyScalar(shade)
  for(let i=0;i<=n;i++){
    const t=i/n,p=path[i],tangent=path[min(n,i+1)].clone().sub(path[max(0,i-1)]).normalize()
    let up=!i||scalp?p.clone().multiply(V(1,.78,1)):normal[i-1].clone()
@@ -4971,7 +5096,7 @@ export function lock(out,r,points,{width,depth,n=38,m=14,scalp=false,twist=0,sha
      if(!core){
        const taper=sm(0,.21,t)*sm(1,.78,t),flare=ends?sm(.73,.96,t):0
        const e=hair?1.12+.19*sin(9*t+phase)+.14*riser(t,phase):.92+.19*sin(11*t+phase)
-       const gap=(hair?(.52+3.52*gleam**2)*taper:ends?.89*taper:.37*taper)+flare*(.96+gleam*3.3)
+       const gap=(hair?(.47+2.83*gleam**2)*taper:ends?.65*taper:.37*taper)+flare*(.64+gleam*2.06)
        point.addScaledVector(a,cos(f)*(e*w+gap)).addScaledVector(b,sin(f)*(e*thick+gap))
        width=hair?scale*pow(sin(t*PI),.36):scale*w*(.95+.26*cos(t*11+phase))*sm(1,.77,t)
        thick=hair?0:width*.46
@@ -4992,7 +5117,7 @@ export function lock(out,r,points,{width,depth,n=38,m=14,scalp=false,twist=0,sha
      const t=(k%(step+1))/step,v=Math.floor(k/(step+1))/rows
      const a=v*TAU
      const pigment=hair?1:1+.109*sin(a*3+phase+1.5*t)+.063*sin(a*5-2.1*t)
-     const root=.25+.75*sm(0,.24+.055*gleam,t),end=.91+.19*sm(.46,1,t)
+     const root=.29+.71*sm(0,.19+.055*gleam,t),end=.94+.23*sm(.46,1,t)
      const shadow=scalp?1-occlusion*(.5-.5*sin(a)):.71+.29*sm(-86,-26,y)
      return hue.clone().multiplyScalar(pigment*root*end*shadow)
    },!hair)
@@ -5073,13 +5198,13 @@ export function hairMaterial(){
        vec4 crossing=texture2D(fibreMap,vec2(lay.x+.029*sin(lay.y*8.+sin(lay.x*6.28318)),.27+lay.y));
        directionOfHair=normalize(vComb);
        float density=(mix(fibre.r,crossing.r,.34)-.5)*(1.-.75*loose);
-       diffuseColor.rgb*=vec3(1.)+vec3(1.074,1.22,1.34)*density;
+       diffuseColor.rgb*=vec3(1.)+vec3(.94,1.08,1.29)*density;
        sheenOfHair=max(.07,-.26+1.47*fibre.g+.93*crossing.g+.83*density)*(1.-.57*loose);
        tiltOfHair=.21*(fibre.b-.5)+.16*(crossing.b-.5);
        normal=normalize(normal+.405*(fibre.a+crossing.a-1.)*cross(directionOfHair,normal));`)
      .replace('#include <opaque_fragment>',String.raw`
        float grazing=1.-abs(dot(normal,geometryViewDir));
-       outgoingLight+=totalDiffuse*vec3(.39,.4,.43)*grazing*grazing;
+       outgoingLight+=totalDiffuse*vec3(.49,.54,.59)*grazing*grazing;
        #include <opaque_fragment>`)
  }
  return wig
@@ -5112,7 +5237,7 @@ function velvet(){
        -.9-u*(11.96+.69*sign)+u*u*(2.49-5.3*abs(q))+.66*q,
        -.91+1.04*sin(u*5.09+sign)+1.34*u+q*(1.25+3.52*u)+.3*sin(8*v+5*u)]
    }
-   out.push(surface(28,13,(u,v)=>wing(sign,u,v),(x,y,z)=>C(0x911329).multiplyScalar(
+   out.push(surface(28,13,(u,v)=>wing(sign,u,v),(x,y,z)=>C(0xa41a33).multiplyScalar(
      (.38+.62*sm(-1.36,1.8,z))*(.47+.53*sm(1.9,7.16,abs(x)))),sign<0))
    out.push(surface(12,8,tail,(x,y)=>C(0x7d1025).multiplyScalar(.51+.49*sm(-1.9,-8,y)),sign>0))
    for(const edge of [0,1]){
@@ -5124,7 +5249,8 @@ function velvet(){
  return out
 }
 function setting(){
- const out=[ell(0,0,2.59,3.97,4.52,.83,0x995325,18,9)]
+ const out=[ell(0,0,2.59,3.97,4.52,.83,0x995325,18,9),
+   pipe([[0,0,-1],[0,-.6,-5],[0,-3.6,-11]],.76,0x8e4f25,5,6)]
  for(const [w,h,z,r] of [[2.06,2.61,3.72,.22],[3.69,4.41,3.06,.19]]){
    out.push(makeRing(a=>[w*sin(a),h*cos(a),z],r,0xebb578,29,5))
  }
@@ -5145,7 +5271,7 @@ function setting(){
        p[2]+=.156
        return p
      })
-     out.push(pipe(guide,.153,0xffd597,19,4))
+     out.push(pipe(guide,.184,0xffd597,19,4))
    }
  }
  return out
@@ -5159,8 +5285,9 @@ function stones(){
  return out
 }
 export function hairpin(head,A,side){
- const pin=group(head,53.9*side,30.8+side*.41,39.22,'Velvet ribbon')
- pin.rotation.set(-.2,side*.748,-side*.279+.053,'YXZ')
+ const pin=group(head,57.4*side,34+side*.61,46.24,'Velvet ribbon')
+ pin.rotation.set(-.21,side*.578,-side*.304+.053,'YXZ')
+ pin.scale.set(1.17,1.21,1.12)
  mesh(pin,A.velvet,'hbow',velvet)
  mesh(pin,A.brass,'Scalloped gilt bow pin',setting)
  mesh(pin,A.silk,'Seed-pearl bow pin',stones)
@@ -5313,8 +5440,10 @@ function ribbon(k,t,present){
 // The two cuffs are at different heights because she is holding the bear.
 function cradle(k,t,h){
  const left=k<0
- const g=kind([[-.079,left?.183:.17,.391,.306],[-.006,.448,.64,.38],[.042,left?.354:.326,.61,.385],[.136,.4,.608,.424]],
-   [-43,-20,-52,-46,-42,-74,left?-39.68:-47.55,-65,-95,-.54,.09,.91],.066)
+ // Keep the thumb saddle close to the palm. The two IP joints meet
+ // different points on the sleeves, with the index curved around the cap.
+ const g=kind([[-.061,left?.234:.239,.26,.371],[-.006,left?.48:.505,.631,.465],[.042,left?.354:.326,.61,.385],[.093,left?.438:.479,.631,.508]],
+   [-38.3,-20.75,-50.5,left?-43.5:-44.5,-42.1,-74,left?-41.18:-49.21,-65,-94.875,-.45,.15,.923],.066)
  const u=t-(left?0:.066)
  const reach=S(70.48,71.38,u),down=S(71.014,71.775,u),press=S(71.428,71.862,u)
  const p=v(k*(.115+.189*(1-reach)+.016*(1-press)),.025-.168*(1-reach),.141+.202*(1-down))
@@ -5353,7 +5482,7 @@ function doll(k,t,h,F){
  offset.z+=.029*pivot*k
  if(k<0){
    offset.y-=.047*fade(turn,.018,.153,.66,.95)
- }else offset.x+=.042*pivot+.014*fade(turn,.307,.428,.451,.5)+.039*fade(turn,.618,.713,.774,.859)
+ }else offset.x+=.042*pivot+.009*fade(turn,.392,.467,.554,.629)+.014*fade(turn,.307,.428,.451,.5)+.039*fade(turn,.618,.713,.774,.859)
  const g=blend(blend(hold,support,turn),soft,.79*pivot)
  // Draw the left thumb around the waistband as the key swings overhead.
  if(k<0&&turn>0&&turn<1){
@@ -5691,14 +5820,14 @@ function metacarpals(G){
      const delta=x-mix([-13,-5,4,12][f],end,u)-[1.2,-.5,1,-.9][f]*sin(u*PI)
      const head=s-reach+.7
      const band=bell((s-42)/33)*S(-13,17,s)*(1-S(reach-20,reach+1,s))
-     slip+=band*[.69,.76,.63,.51][f]*(.97*bell(delta/3.35)-.32*bell(delta/6.1))
-     arch+=bell((delta+.9)/5.56)*bell(head/6.23)
-     recess+=bell((abs(delta)-8.7)/3.42)*bell((head+3.2)/11.4)
+     slip+=band*[1.14,1.27,1.06,.78][f]*(1.11*bell(delta/3.18)-.42*bell(delta/6.1))
+     arch+=bell((delta+.9)/5.8)*bell(head/7.16)
+     recess+=bell((abs(delta)-8.7)/3.88)*bell((head+3.2)/13.6)
    }
    const valley=bell((x+24+.28*s)/5.6)*bell((s-23)/14.1)
    const adductor=bell((x+29.9)/7.7)*bell((s-55.4)/15.9)
-   const bump=back*(.89*arch-.48*recess-1.26*valley+.98*adductor)
-   const light=1+back*(.046*slip+.093*arch-.068*recess-.102*valley)
+   const bump=back*(1.08*arch-.69*recess-1.68*valley+1.66*adductor)
+   const light=1+back*(.115*slip+.137*arch-.087*recess-.172*valley+.06*adductor)
    color.setXYZ(i,color.getX(i)*light,color.getY(i)*light,color.getZ(i)*light)
    offsets.push([3*i+1,bump,back*slip])
  }
@@ -5714,7 +5843,7 @@ function metacarpals(G){
 export function complexion(){
  const skin=skinMaterial(rays)
  const nail=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,
-   roughness:.386,ior:1.454,clearcoat:.135,clearcoatRoughness:.24})
+   roughness:.432,ior:1.426,clearcoat:.073,clearcoatRoughness:.32})
  // Longitudinal fibres disturb the reflection much more than the colour.
  // Fade them out below a pixel to avoid shimmer during the winding shot.
  nail.defines.USE_UV=''
@@ -5727,8 +5856,8 @@ export function complexion(){
      float lineNail=widthNail*88.+.46*sin(widthNail*21.+alongNail*1.9);
      float fibreNail=(sin(lineNail)+.69*sin(1.87*lineNail+alongNail)+.42*sin(3.39*lineNail))
          *(1.-smoothstep(.65,2.53,fwidth(lineNail)));
-     roughnessFactor+=.117*(1.-smoothstep(.02,.21,rootNail))+.031*fibreNail+.026*smoothstep(.82,.96,alongNail);
-     diffuseColor.rgb*=1.+.014*fibreNail;
+     roughnessFactor+=.134*(1.-smoothstep(.02,.23,rootNail))+.046*fibreNail+.083*smoothstep(.82,.96,alongNail);
+     diffuseColor.rgb*=1.+.027*fibreNail;
     `)
  }
  return {skin,nail}
@@ -5739,34 +5868,35 @@ export function complexion(){
 function nailPlate(parent,material,r,width,length,digit){
  const nu=38,nv=38,geo=new T.PlaneGeometry(1,1,nu,nv),a=geo.attributes.position
  const thumb=digit===4,slant=[.026,-.011,-.023,-.034,.018][digit]
- const bed=new T.Color(0xde8b88),tip=new T.Color(0xffcfc5),rim=new T.Color(0xffebd3)
- const flush=new T.Color(0xd45c60),milk=new T.Color(0xffede6)
+ const bed=new T.Color(0xd18980),tip=new T.Color(0xffc2af),rim=new T.Color(0xffefd5)
+ const flush=new T.Color(0xc86a67),milk=new T.Color(0xffede2)
  let col=[]
  for(let j=0,i=0;j<=nv;j++)for(let k=0;k<=nu;k++,i++){
-   const u=k/nu*2-1,t=j/nv,round=1-sqrt(1-.992*pow(abs(u),2.8))
-   const x=width*(u*(.929+.055*sin(t*PI)-.078*sq(1-t))+slant*(t-.43))
-   const base=(thumb?.724:.716)-.177*round-.029*u*u+slant*u*.45
-   const edge=.114+.109*round+.062*u*u+slant*u
+   const u=k/nu*2-1,t=j/nv,round=1-sqrt(1-.997*pow(abs(u),2.32))
+   const x=width*(u*(.857+.076*sin(t*PI)-.052*sq(1-t))+slant*(t-.43))
+   const base=(thumb?.739:.731)-.19*round-.038*u*u+slant*u*.58
+   const edge=.118+.087*round+.061*u*u+slant*u
    const fraction=mix(base,edge,t),z=length*fraction
    const fall=max(0,.455-fraction),shoulder=.763-1.26*fall*fall
    const side=abs(x)/(r*shoulder)
    const crown=r*(.669+.094*fraction+.023*fraction*fraction-6.42*fall**3)-.40
    const elevation=crown*sqrt(max(0,1-pow(side,2.16)))
    const eponychium=bell((t-.048)/.028),margin=bell((abs(u)-.952)/.046)
-   let y=elevation+.29+.087*(1-u*u)+.066*sin(PI*t)+.047*eponychium+.094*margin
-   y-=.84*pow(t,35)+.88*pow(1-t,35)+.69*pow(abs(u),28)
+   const striae=.007*sin(27*u+1.17*t)+.0035*sin(49*u+2.36*t)
+   let y=elevation+.228+.094*(1-u*u)+.058*sin(PI*t)+.038*eponychium+.065*margin+striae
+   y-=.78*pow(t,38)+.76*pow(1-t,28)+.65*pow(abs(u),24)
    a.setXYZ(i,x,y,z)
    const root=t+.283*u*u+.006*sin(9*u+digit)
-   const lunula=(1-S(.161,.228,root))*(thumb?.38:.23)
-   const smile=t+.072*u*u-.081*round+slant*u*.37+.006*sin(4*u+digit)
-   const seal=bell((t-.08)/.021)+.74*bell((abs(u)-.90)/.052)
-   const shade=1-.123*round-.21*seal+.015*sin(27*u+1.17*t)+.009*sin(49*u+2.36*t)
-   let c=bed.clone().lerp(tip,.25+.20*t+.056*sin(4*u+1.2*t))
-   c.lerp(flush,.50*bell((smile-.852)/.067)+.24*margin)
+   const lunula=(1-S(.135,.208,root))*(thumb?.28:.17)
+   const smile=t+.038*u*u-.034*round+slant*u*.26+.009*sin(4*u+digit)
+   const seal=bell((t-.044)/.027)+.73*bell((abs(u)-.963)/.043)
+   const shade=1-.115*round-.12*seal+1.5*striae
+   let c=bed.clone().lerp(tip,.32+.218*t+.094*sin(4*u+1.2*t)+.049*cos(9*u+1.9*t))
+   c.lerp(flush,.39*bell((smile-.808)/.084)+.28*margin)
    c.lerp(milk,lunula)
-   c.lerp(rim,S(.881,.928,smile)*(.71-.24*round))
-   c.lerp(tip,.19*eponychium+.15*margin)
-   c.lerp(flush,.22*eponychium)
+   c.lerp(rim,S(.869,.919,smile)*(.61-.21*round))
+   c.lerp(tip,.16*eponychium+.15*margin)
+   c.lerp(flush,.14*eponychium)
    c.multiplyScalar(shade);col.push(c.r,c.g,c.b)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals()
@@ -5779,14 +5909,14 @@ function nailPlate(parent,material,r,width,length,digit){
 // The clockwise contour runs down the back, round the web, over the thenar
 // eminence and finally over the radial styloid. Coordinates are in mm.
 const mound=[
- [-26,12,11],[-28.7,11.6,22],[-30.8,11.4,35],[-32.9,10.7,49],[-34.6,8.1,60],
- [-36.6,4.9,65],[-37.8,.4,67],[-35.5,-5.7,65],[-31,-11.2,62],[-25.7,-14.5,60],
+ [-25,11.4,11],[-27,10.1,22],[-29.4,9,35],[-32.2,10.4,49],[-33.8,7.6,58],
+ [-35.3,4.3,62],[-36,.4,63.5],[-34.8,-4.9,62],[-30.8,-10.7,60],[-25.7,-14.5,58],
  [-19.3,-16,56.3],[-15.6,-18.6,47],[-15.9,-21.6,35],[-16.5,-21.3,23],[-18.1,-19.3,14],
  [-21.8,-17,10],[-26,-14,8.7],[-29.6,-8,8.2],[-31.6,-.7,8.5],[-29.5,7.2,9]
 ]
 const saddle=[
- [-34.5,7.7,22],[-36.4,7.1,30],[-37.2,7.2,40],[-37.2,7.4,49],[-37.6,5.8,56.5],
- [-38.1,3.6,60.2],[-38.1,.1,62.8],[-36.8,-5.1,61],[-34.9,-10.4,58],[-31.6,-15.2,54.6],
+ [-32.9,6.6,22],[-34.6,5.4,30],[-35.8,5.1,40],[-36.6,5.6,49],[-36.8,4.8,54],
+ [-36.8,2.2,56.7],[-36.7,-.9,58.5],[-35.4,-5.1,57],[-34.1,-10.4,55],[-31.6,-15.2,53.6],
  [-28.4,-18.7,49.8],[-25.4,-21.6,43],[-24.3,-24.1,35],[-25,-23.8,28],[-27,-21.6,22],
  [-30.1,-18.6,18.6],[-33.1,-14,17.7],[-34.9,-9.2,17.2],[-35.8,-3,17.9],[-35.5,3.7,19.7]
 ]
@@ -5814,7 +5944,7 @@ function fairing(coords,faces,aperture,rows){
  const mask=new Float32Array(coords.length)
  for(let id of aperture)mask[id]=.54
  rows.slice(0,10).forEach((r,k)=>{
-   for(let id of r.ring)mask[id]=k<6?.73:k===6?.56:k===7?.41:k===8?.23:.12
+   for(let id of r.ring)mask[id]=k<6?.76:k===6?.69:k===7?.57:k===8?.35:.17
  })
  const links=new Map()
  for(let r of faces)for(let j=0;j<r.length;j++){
@@ -5860,11 +5990,11 @@ export function handForm(parent,k,materials){
  const palm=[]
  // axial position, transverse half-width, depth, centre height, lateral offset
  const rows=[[-62,34,25,-2,-.4],[-46,32,23.5,-1.7,-.32],[-32,30.1,21.6,-1,0],
-  [-22,27.1,18.4,-.6,.1],[-13,27.1,18.3,-.35,.26],[-6,28.2,18.8,-.2,.3],
-  [0,28.7,18.6,0,.24],[7,29.6,18.55,.05,0],[13,31.5,18.4,.05,-.4],
-  [22,33.3,18.66,-.12,-.93],[34,35.1,18.6,-.43,-.71],[46,36.9,17.5,-.36,-.33],
-  [57,38.7,15.7,-.12,-.26],[66,39.3,14.01,.24,-.35],[74,39.7,13.1,.26,-.43],
-  [81,39.51,12.26,.19,-.72],[88,39.1,11.4,.02,-.87]]
+  [-22,27.1,18.4,-.6,.1],[-13,26.3,17.8,-.35,.26],[-6,26.4,17.5,-.2,.3],
+  [0,26.8,17.6,0,.24],[7,27.9,17.66,.05,0],[13,29.4,17.6,.05,-.4],
+  [22,31.4,17.22,-.12,-.93],[34,33.5,16.62,-.43,-.71],[46,35.1,15.67,-.36,-.33],
+  [57,37.2,14.34,-.12,-.26],[66,38.2,13.15,.24,-.35],[74,38.7,12.41,.26,-.43],
+  [81,38.5,11.46,.19,-.72],[88,38.2,10.35,.02,-.87]]
  // Top and bottom rows share the same corner indices as the side walls.
  for(const [j,[s,w,d,yc,shift]] of rows.entries()){
    let ring=[]
@@ -5893,8 +6023,8 @@ export function handForm(parent,k,materials){
          head+=bell((x-cx)/6.7)*bell((s-reach+3.2)/8.6)
          if(f<3)hollow+=bell((x-(cx+rays[f+1][0])*.5)/4.9)*bell((s-reach+7)/15.1)
        }
-       y+=b*(1.41*tendon-.96*hollow+2.72*head-1.03*bone-2.8*pow(t,1.6)*end)
-       y+=b*(2.01*bell((x-22)/5.7)*wrist+1.58*bell((x+28)/8)*bell((s-43)/21))
+       y+=b*(1.25*tendon-1.07*hollow+2.36*head-1.10*bone-2.8*pow(t,1.6)*end)
+       y+=b*(2.48*bell((x-22)/5.7)*wrist+1.15*bell((x+28)/8)*bell((s-43)/21))
      }else{
        const thenar=bell((x+22)/13)*bell((s-35)/19)
        const hypothenar=bell((x-23)/12)*bell((s-43)/25)
@@ -5904,10 +6034,10 @@ export function handForm(parent,k,materials){
        y-=abs(b)*(7.9*thenar+5.39*hypothenar-6.12*cup+1.83*mounts-1.9*sulcus)
      }
      let span=s+offset+end*(1.8*sq(sin(PI*u))-.25)
-     const az=1-.059*S(.3,1,t)-.64*S(4,21,-s)-.153*hollow+.043*tendon
+     const az=1-.092*S(.3,1,t)-.64*S(4,21,-s)-.185*hollow+.047*tendon
      const id=add(x,span,.67*head+.18*bone+.12*wrist,az,1-b)
      ring.push(id);palm.push({id,x,y,s:span,weight:S(70,89,s),f:L,
-       pull:max(0,b)*(.94*tendon+1.54*head-.65*hollow)})
+       pull:max(0,b)*(1.03*tendon+1.19*head-.76*hollow)})
    }
    if(j>6&&j<=14)bridge(sections[j-1].slice(2,31),ring.slice(2,31),28)
    else if(j)bridge(sections[j-1],ring)
@@ -5936,9 +6066,9 @@ export function handForm(parent,k,materials){
    const line=[],end=a+b+c
    const profile=[
     ...(u?[[a*.10,1,1],[a*.21,1,1],[a*.345,1,1],[a*.48,1,1],[a*.635,1,1]]:
-      [[13.85,.992,.978],[18.5,.913,.94],[a*.64,.868,.902]]),
-    [a-6,.918,.925],[a-3,.954,.955],[a,u?1.045:.969,u?1.011:.98],[a+3,u?.955:.926,u?.954:.94],
-    [a+6,.875,.881],[a+.51*b,.791,.804],[a+b-5,.805,.837],
+      [[13.85,.911,.868],[18.5,.838,.836],[a*.64,.795,.819]]),
+    [a-6,.824,.823],[a-3,.843,.843],[a,u?.939:.851,u?.926:.857],[a+3,u?.873:.833,u?.88:.847],
+    [a+6,.80,.817],[a+.51*b,.768,.778],[a+b-5,.79,.813],
     [a+b-2.2,.827,.825],[a+b,.858,.859],[a+b+2.35,.821,.781],
     [end-c*.736,.778,.762],[end-c*.53,.77,.782],[end-c*.354,.77,.795],
     [end-c*.225,.712,.718],[end-c*.118,.608,.559],
@@ -5949,8 +6079,9 @@ export function handForm(parent,k,materials){
      const size=first.length
      for(let j=0;j<size;j++){
        const h=(j-2)*TAU/size,dx=sin(h),dy=cos(h)
-       let warm=.57*bell((t-a)/6)+.45*bell((t-a-b)/5)+.39*S(end-18,end,t)
-       const shade=u?1-.035*max(0,-dy):(1-.21*abs(dx)**3*(1-S(15,43,t))-.094*(1-S(14,35,t))-.034*max(0,-dy))
+       let warm=.42*bell((t-a)/6)+.31*bell((t-a-b)/5)+.27*S(end-18,end,t)
+       const interspace=(i===0?max(0,dx):i===3?max(0,-dx):abs(dx))
+       let shade=u?1-.037*max(0,-dy):(1-.36*interspace**2.3*(1-S(15,46,t))-.082*(1-S(14,35,t))-.034*max(0,-dy))
        let tx=x+r*rx*dx,ty=s+t,side=dy,web=0
        if(u&&t<a){
          const edge=coords[aperture[j]],m=line.length,q=column[m]
@@ -5958,14 +6089,38 @@ export function handForm(parent,k,materials){
          tx=u0*edge[0]+u1*flank[j].x+u2*ridge[j].x+u3*tx
          ty=u0*edge[1]-u1*flank[j].z-u2*ridge[j].z+u3*ty
          side=mix(edge[5],dy,S(.27,.956,q))
-         web=bell((j-13.25)/5.1)*bell((q-.472)/.392)
+         web=bell((j-13.25)/5.4)*bell((q-.548)/.43)
          warm+=.45*bell((j-24.5)/6.8)*bell((q-.54)/.36)
+         // Both sides of the radial hollow recede from the two thumb
+         // extensors. Carry its very soft occlusion into the saddle.
+         const lane=j>24?j-40:j
+         const hollow=bell((lane+2.85+1.47*q)/2.42)
+         const long=bell((lane-.87)/1.94)
+         const short=bell((lane+7.25)/2.36)
+         shade+=bell((q-.514)/.379)*(.089*long+.057*short-.169*hollow-.132*bell((lane-5.33)/2.1))
        }
        const id=add(tx,ty,warm,shade,1-side,web)
        if(t>=a+b)tipOwner[id]=i+1
        ring.push(id)
      }
-     line.push({t,rx,ry,ring})
+     // The widths of the condyles, shaft and extensor are intrinsic to
+     // each section. Cache those profiles and flex only the soft tissue.
+     let relief=null
+     if(t<a+b-5&&(!u||t>=a)){
+       const arc=bell((t-a)/8.15),flex=arc*(u?.84:.90)
+       const belly=bell((t-a*.55)/8.6),taper=bell((t-a-.505*b)/6.07)
+       relief=(u?thumbSpokes:fingerSpokes).map(([dx,dy])=>{
+         const width=dx*(.34*flex*bell((dy-.27)/.49)-.42*belly*dy)
+             +(i<2?1:-1)*(.35*belly-.095*arc)
+         if(dy>0){
+           const extensor=bell(dx/.42)
+           const height=dy*((.54*belly+.40*flex+.47*taper)*extensor+.43*flex*dx*dx-.24*taper)
+           return [width,height,-.31*flex*dy,0]
+         }
+         return [width,dy*dy*(-.71*belly-.51*bell((t-a-9)/4)),0,.51*dy*dy*bell((t-a-1)/3.3)]
+       })
+     }
+     line.push({t,rx,ry,ring,relief})
      bridge(first,ring);first=ring
    }
    quads.push(first)
@@ -6039,13 +6194,14 @@ export function handForm(parent,k,materials){
      const inside=v().subVectors(after,before).normalize()
      const axis=v().addVectors(before,after).normalize()
      const squeeze=u?S(.70,.944,before.angleTo(after)):S(1.12,1.47,b1)
-     for(const {t:l,rx,ry,ring} of rings[i]){
+     for(const {t:l,rx,ry,ring,relief} of rings[i]){
        if(u&&l<aa)continue
        if(l<=aa)point.copy(base).addScaledVector(f0,l*a/aa)
        else if(l<=aa+bb)point.copy(mid).addScaledVector(f1,(l-aa)*b/bb)
        else point.copy(dip).addScaledVector(f2,(l-aa-bb)*c/cc)
        // A quadratic fillet rounds the bone path on each side of the joint.
-       const round1=2.56*sq(max(0,1-abs(l-aa)/10.24)),round2=1.775*sq(max(0,1-abs(l-aa-bb)/7.1))
+       const halfSpan=u?10.24:13.24
+       const round1=.25*halfSpan*sq(max(0,1-abs(l-aa)/halfSpan)),round2=1.775*sq(max(0,1-abs(l-aa-bb)/7.1))
        point.addScaledVector(f0,-round1).addScaledVector(f1,round1-round2).addScaledVector(f2,round2)
        const p=S(-10.7,10.7,l-aa),d=S(-7.5,7.5,l-aa-bb)
        dir.copy(f0).lerp(f1,p).normalize().lerp(f2,d).normalize()
@@ -6062,11 +6218,6 @@ export function handForm(parent,k,materials){
        }
        const tip=S(aa+bb+1,aa+bb+cc*.68,l)
        const bulge=(1-abs(2*p-1))*min(b1,.96)+(1-abs(2*d-1))*min(b2,.89)
-       // Let the lateral condyles show on either side of the tendon.
-       // Preserve the original distal section, pad and nail registration.
-       const sculpt=l<aa+bb-5
-       const arc=bell((l-aa)/5.8),belly=bell((l-aa*.55)/7.2)
-       const fold=bell((l-aa-1)/3.3)*min(1,b1)
        const offset=l-(u?aa+bb:aa)
        const slide=(u?offset>=-5&&offset<=2.36:abs(offset)<=6.01)
          ?squeeze*offset*.63*bell(offset/(u?4.35:5.92)):0
@@ -6078,17 +6229,10 @@ export function handForm(parent,k,materials){
          if(dy>0)h*=1+.071*bulge-.105*tip
          else h*=1-.215*bulge+.03*tip
          h-=.43*tip
-         if(sculpt){
-           const flex=arc*(u?.96:1.09)
-           const extensor=bell(dx/.35)
-           w+=dx*(.64*flex*bell((dy-.27)/.49)-.48*belly*dy)
-           w+=(i<2?1:-1)*.22*belly
-           if(dy>0){
-             const taper=bell((l-aa-.505*bb)/6.07)
-             h+=dy*((.50*belly+.51*flex+.25*taper)*extensor+.58*flex*dx*dx-.39*flex*bulge-.56*taper)
-           }else{
-             h+=dy*dy*(.48*fold-.74*belly-.34*bell((l-aa-9)/4))
-           }
+         if(relief){
+           const local=relief[j]
+           w+=local[0]
+           h+=local[1]+local[2]*bulge+local[3]*min(1,b1)
          }
          const shift=slide*S(.27,.735,w*alongWidth+h*alongDepth)
          A[o]=point.x+w*side.x+h*up.x+shift*axis.x
@@ -6107,15 +6251,16 @@ export function handForm(parent,k,materials){
          const a=flank[j],b=ridge[j]
          const w=.12+.082*dx-.064*dy
          const slide=(1-S(6,18,-delta.y))*bell((j-13.75)/3.27)
-         const tendon=2.71*bell((j-2.5)/1.59)-1.78*bell((j-5.2)/1.52)+1.7*bell((j-8.4)/2.1)
+         const tendon=3.41*bell((j-2.5)/1.78)-2.34*bell((j-5.2)/1.85)+1.95*bell((j-8.4)/2.4)
          const heel=2.69*bell((j-23.8)/3.4)+1.22*bell((j-27.9)/3.9)
          const radial=bell((j-36.1)/3.8)+bell((j+3.9)/3.8)
          // Paired thumb extensors leave a depression between their
          // insertions. Retain the original profile at the web of the index.
-         const groove=bell((j-37.7)/1.48)+bell((j+2.3)/1.48)
-         const rope=bell((j-34.7)/1.62)+bell((j-40.1)/1.52)+bell((j-.1)/1.52)
-         const ax=a.x+delta.x*w+slide*1.48-.82*radial+1.21*groove-.84*rope,ay=a.y+delta.y*w-heel+tendon,az=a.z+delta.z*w-slide*1.86
-         const bx=b.x+delta.x*(w+.25)+slide*2.33-2.38*radial+1.34*groove-1.41*rope,by=b.y+delta.y*(w+.21)-heel*.78+tendon*.74,bz=b.z+delta.z*(w+.27)-slide*.79
+         const lane=j>24?j-40:j
+         const groove=bell((lane+3.55)/2.25)
+         const rope=bell((lane+7.9)/1.73)+bell((lane-.73)/1.56)
+         const ax=a.x+delta.x*w+slide*1.48+.55*radial+2.07*groove-1.24*rope,ay=a.y+delta.y*w-heel+tendon,az=a.z+delta.z*w-slide*1.86
+         const bx=b.x+delta.x*(w+.25)+slide*2.33+.86*radial+2.86*groove-1.79*rope,by=b.y+delta.y*(w+.21)-heel*.78+tendon*.82,bz=b.z+delta.z*(w+.27)-slide*.79
          for(let m=0;m<7;m++){
            const [u0,u1,u2,u3]=weights[m],o=rows[m].ring[j]*3
            A[o]=u0*A[h]+u1*ax+u2*bx+u3*A[e]
@@ -6504,7 +6649,7 @@ export function lighting(scene,renderer){
   // A warm edge on the cheek and a cool falloff on the far side. Keep the sockets dark.
   bounce.position.copy(camera.position).add(v(-.298,.085,-.044).applyQuaternion(camera.quaternion))
   bounce.color.setHex(t>153&&t<193?0xffb47f:0xffdbbc)
-  bounce.intensity=close*(.093+.037*room+.082*north+.052*fade(t,57.5,69.18,89,99.79)+.027*fade(t,132,135,142,151))+.029*upstairs+.084*fade(t,243.05,243.2,243.244,243.268)
+  bounce.intensity=close*(.093+.037*room+.082*north+.127*fade(t,61.2,73.11,89,99.79)+.061*fade(t,132,135,142,151))+.029*upstairs+.084*fade(t,243.05,243.2,243.244,243.268)
   if(t>=154&&t<=176.88){
    special.position.set(1.005,.176,.115);special.color.setHex(0xff9851)
    special.intensity=(.122+.065*fade(t,156.91,157.85,158.76,159.23))*flick*fade(t,154,156,169.06,170.746)
@@ -9164,7 +9309,7 @@ const {sin,cos,min}=Math
 function draw(g,W,H,rays,palm,relief){
  const R=rng(palm?92751:47445),scale=W/144
  g.save()
- g.fillStyle=relief?'#808080':palm?'#f3c2b5':'#e9b9ad'
+ g.fillStyle=relief?'#808080':palm?'#f5cbb7':'#efc6b1'
  g.fillRect(0,0,W,H)
  g.setTransform(scale,0,0,-scale,85*scale,184*scale)
  g.lineCap='round';g.lineJoin='round'
@@ -9189,9 +9334,9 @@ function draw(g,W,H,rays,palm,relief){
    g.lineTo(a,b+shift);g.stroke();g.globalAlpha=1
  }
  function fold(points,size=1,strength=1){
-   const low=relief?'#141414':'#8e342c',high=relief?'#ffffff':'#fff4e3'
-   line(points,1.22*size,low,(relief?.129:.058)*strength)
-   line(points,.31*size,low,(relief?.28:.128)*strength)
+   const low=relief?'#141414':'#a25242',high=relief?'#ffffff':'#ffefda'
+   line(points,1.22*size,low,(relief?.122:.061)*strength)
+   line(points,.31*size,low,(relief?.255:.127)*strength)
    line(points,.42*size,high,(relief?.18:.101)*strength,.39*size)
    line(points,.21*size,high,(relief?.12:.078)*strength,-.32*size)
  }
@@ -9200,22 +9345,25 @@ function draw(g,W,H,rays,palm,relief){
    for(let i=0;i<3150;i++){
      const size=i<350?11:i<1600?3.5:1.2
      stain(color()*137-80,color()*232-52,.75+size*color(),1.1+size*color(),
-       color()<.48?'#bb5850':'#fff8e3',.041+.074*color())
+       color()<.48?'#c66e54':'#fff6d9',.032+.056*color())
    }
    if(palm){
-     stain(-26,32,26,33,'#c75246',.39)
+     stain(-26,32,26,33,'#db6258',.39)
      stain(-20,39,12,25,'#ffd8ba',.31)
      stain(5,41,26,40,'#ffefcd',.49)
-     stain(26,40,15,36,'#c85648',.38)
+     stain(26,40,15,36,'#d56156',.38)
      stain(-9,63,28,10,'#c9504c',.19)
    }else{
-     stain(2,34,39,54,'#fff4e3',.22)
-     stain(-37,43,21,23,'#bc6561',.16)
-     stain(-29,24,12,18,'#617f91',.113)
-     stain(-48,47,11,23,'#ffd9b0',.18)
-     for(let j=0;j<25;j++){
+     stain(2,34,39,54,'#fff4e3',.19)
+     stain(-36,43,19,27,'#bd7765',.17)
+     stain(-29,24,12,18,'#617f91',.162)
+     stain(-48,47,11,23,'#ffd9b0',.27)
+     stain(-20,51,15,23,'#fff0c8',.20)
+     stain(-8,-1,28,19,'#7c8e93',.132)
+     stain(22,8,7,12,'#ffc99a',.22)
+     for(let j=0;j<43;j++){
        const x=color()*68-35,y=color()*139-13
-       stain(x,y,.24+color()*.53,.29+color()*.48,'#893220',.1+color()*.14)
+       stain(x,y,.19+color()*.56,.23+color()*.45,'#924327',.08+color()*.14)
      }
    }
  }
@@ -9234,7 +9382,7 @@ function draw(g,W,H,rays,palm,relief){
    ]
    for(const [i,pts] of arcs.entries()){
      for(const [width,a] of [[6.5,.028],[4.1,.036],[2.8,.044],[1.6,.027],[.8,.018]]){
-       line(pts,width,relief?'#ffffff':'#4d818a',a*(relief?1.83:.82)*(i>=5?.58:1))
+       line(pts,width,relief?'#ffffff':'#507f80',a*(relief?2.14:1.04)*(i>=5?.55:1))
      }
    }
    // Fine, interrupted folds arch over the flexing base of the thumb.
@@ -9243,6 +9391,22 @@ function draw(g,W,H,rays,palm,relief){
       [[-43,59],[-39,60],[-36,64],[-36,67]],
       [[-48,52],[-42,54],[-40,54],[-37,57]]
    ])fold(path,.74,.53)
+   // Gliding tendons along the thumb and the index separate the two
+   // planes of the web. Keep their highlights broad at the wrist.
+   for(const path of [
+     [[-21,0],[-23,16],[-28,26],[-35,34],[-44,45],[-54,59]],
+     [[-13,2],[-11,16],[-12,29],[-20,43],[-27,58],[-29,77]],
+     [[-27,3],[-31,18],[-37,29],[-45,38],[-54,52],[-61,66]]
+   ]){
+     line(path,8.6,relief?'#dedede':'#fff2d5',relief?.077:.077)
+     line(path,4.8,relief?'#ffffff':'#ffe5bf',relief?.082:.056)
+   }
+   for(const path of [
+     [[-15,3],[-20,5],[-23,8],[-30,11]],
+     [[-16,6],[-21,8],[-24,10],[-27,11]],
+     [[1,2],[9,3],[16,1],[23,-1],[28,-3]],
+     [[-5,-4],[4,-3],[15,-4.1],[22,-6]]
+   ])fold(path,.6,.29)
  }else{
    for(const [y,s] of [[-5.3,.40],[.8,.75],[4.7,.27]])
      fold([[-24,y+1.8],[-16,y+.1],[-9,y-.9],[-4,y+.12],[11,y+1.4],[24,y-.3]],.93,s)
@@ -9283,10 +9447,14 @@ function draw(g,W,H,rays,palm,relief){
  for(let i=0;i<rays.length;i++){
    const [x,,s,a,b,c,r,n]=rays[i],end=s+a+b+c,thumb=i===4
    if(!relief){
-     stain(x,end-7,r*1.2,13,'#d24e47',palm?.46:.40)
-     stain(x,end-9,r*.64,7,'#ffe2c4',palm?.41:.13)
-     stain(x,s+a*.60,r*.74,12,'#ffefd3',.26)
-     stain(x-.1*r,s+a+.54*b,r*.71,9,'#fff1d6',.26)
+     stain(x,end-7,r*1.2,13,'#d96253',palm?.43:.40)
+     stain(x,end-9,r*.64,7,'#ffe2c4',palm?.48:.17)
+     stain(x,s+a*.60,r*.74,12,'#fff1db',.25)
+     stain(x-.1*r,s+a+.54*b,r*.71,9,'#fff2da',.24)
+     if(!palm){
+       stain(x-r*.74,end-7,r*.4,7,'#b44b3e',.21)
+       stain(x+r*.74,end-7,r*.4,7,'#b44b3e',.18)
+     }
    }else if(palm){
      // Nested ridges flatten near the nail and curl around the pad centre.
      // They contribute only a few microns of height. Mipmaps resolve them
@@ -9309,19 +9477,19 @@ function draw(g,W,H,rays,palm,relief){
      if(thumb&&j===0)continue
      const joint=s+[palm?5:0,a,a+b][j],mcp=j===0,l=j===2?.77:1
      if(!relief){
-       stain(x,joint,r*1.49,12*l,'#bd4344',mcp?.39:.38)
-       stain(x-1,joint+.8,r*.58,5.2*l,'#ffe8cd',.45)
+       stain(x,joint,r*1.42,11*l,'#cf6555',mcp?.34:.31)
+       stain(x-.6,joint+.8,r*.55,5.2*l,'#ffefd4',.42)
        if(!palm){
-         stain(x-r*.59,joint-1,r*.44,6*l,'#a4413b',.21)
-         stain(x+r*.58,joint+1,r*.39,5.3*l,'#9d433d',.23)
+         stain(x-r*.59,joint-1,r*.44,6*l,'#b85345',.19)
+         stain(x+r*.58,joint+1,r*.39,5.3*l,'#ac5342',.22)
        }
      }
      const angle=(R()-.5)*.23+(thumb&&j===1?.13:0)
-     const width=r*l*(mcp?.97:thumb?1.17:1.04)
+     const width=r*l*(mcp?.91:thumb?.96:1.02)
      // An oblique flexion crease and fine interrupted branches. The
      // metacarpal heads stretch on a closed fist, leaving fewer folds.
      for(let q=0;q<(palm?3:mcp?6:9);q++){
-       const primary=q===0,delta=primary?0:(q%2?1:-1)*(.56+R()*(mcp?2.6:1.8))*l
+       const primary=q===0,delta=primary?0:(q%2?1:-1)*(.69+R()*(mcp?2.7:2.45))*l
        const center=x+(primary?0:(R()-.5)*width*.88)
        const half=width*(primary?.93:.27+R()*.45),phase=R()*TAU,slope=angle+.22*(R()-.5)
        const curve=(palm?1:-1)*(.64+R()*.85)*(q===2?-1:1)
@@ -9330,7 +9498,7 @@ function draw(g,W,H,rays,palm,relief){
          let u=k/6
          pts.push([center+half*u,joint+delta+half*u*slope+curve*u*u+.23*sin(4*u+phase)+R()*.18])
        }
-       fold(pts,(primary?1.15:.51+.52*R())*l,(palm?1.15:mcp?.86:1.04)*(primary?1:.44+.27*R()))
+       fold(pts,(primary?1.05:.46+.55*R())*l,(palm?1.04:mcp?.84:.95)*(primary?1:.42+.26*R()))
      }
      for(let h of [-1,1]){
        const edge=x+h*width*.69,p=joint+h*angle*width*.72
@@ -9348,18 +9516,18 @@ function draw(g,W,H,rays,palm,relief){
      const surround=[]
      for(let j=-24;j<=24;j++){
        const h=j/24*2.19
-       surround.push([x+n*.94*sin(h),end-c*(.406+.29*cos(h))])
+       surround.push([x+n*.87*sin(h),end-c*(.407+.297*cos(h))])
      }
      // The proximal nail fold joins the skin, with no outline on the pad.
-     line(surround,1.83,relief?'#ffffff':'#c06255',.16)
-     line(surround,.64,relief?'#aaaaaa':'#983e35',.13)
+     line(surround,1.33,relief?'#ffffff':'#c06255',.23)
+     line(surround,.52,relief?'#aaaaaa':'#983e35',.18)
      const smile=[]
      for(let j=-12;j<=12;j++){
        const h=j/12
-       smile.push([x+h*n,end-c*(.151+.106*h*h)])
+       smile.push([x+h*n,end-c*(.154+.135*h*h)])
      }
-     line(smile,1.1,relief?'#4d4d4d':'#9b332a',.21)
-     line(smile,.45,relief?'#141414':'#773029',.24)
+     line(smile,.83,relief?'#4d4d4d':'#9b332a',.13)
+     line(smile,.35,relief?'#141414':'#773029',.14)
    }
  }
  // Fine skin grain is drawn at a much lower contrast than the landmarks.
@@ -9431,8 +9599,8 @@ export function skinMaterial(rays){
  const relief=reliefAtlas(rays),grain=epidermis()
  const pigment=palm=>paint(palm?864:1152,palm?1440:1920,(g,w,h)=>draw(g,w,h,rays,palm,false))
  const palm=pigment(true)
- const skin=new T.MeshPhysicalMaterial({color:0xfffbf9,roughness:.574,ior:1.39,
-   specularIntensity:.78,vertexColors:true,map:pigment(false)})
+ const skin=new T.MeshPhysicalMaterial({color:0xfffcfb,roughness:.552,ior:1.402,
+   specularIntensity:.83,vertexColors:true,map:pigment(false)})
  skin.defines.SKIN_BACKSCATTER=1
  skin.onBeforeCompile=shader=>{
    shader.uniforms.palmMap={value:palm}
@@ -9451,7 +9619,7 @@ export function skinMaterial(rays){
      'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',`
        float ndlSkin=dot(geometryNormal,directLight.direction);
        float thinSkin=smoothstep(.471,.681,vMapUv.y)+.48*facing.y;
-       vec3 scatterWidth=vec3(.32,.146,.091)*(.69+.61*thinSkin);
+       vec3 scatterWidth=vec3(.31,.149,.101)*(.71+.62*thinSkin);
        vec3 scaleSkin=1./(1.+scatterWidth);
        vec3 skinIrradiance=max(vec3(0.),ndlSkin+scatterWidth)*scaleSkin*scaleSkin;
        float throughSkin=saturate(-dot(geometryViewDir,directLight.direction));
@@ -9471,20 +9639,20 @@ export function skinMaterial(rays){
       vec3 pigment=mix(texture2D(palmMap,vMapUv).rgb,texture2D(map,vMapUv).rgb,dorsum);
       vec2 atlasMM=vMapUv*vec2(144.,240.)-vec2(85.,56.);
       float radialStretch=(1.-smoothstep(-35.,-21.,atlasMM.x))*(1.-smoothstep(37.,60.,atlasMM.y));
-      pigment=mix(pigment,mix(vec3(.84,.465,.38),vec3(.81,.46,.39),dorsum),.62*radialStretch);
+      pigment=mix(pigment,mix(vec3(.866,.518,.412),vec3(.836,.518,.408),dorsum),.35*radialStretch);
       diffuseColor.rgb*=pigment*(.977+.046*skinData.b);
-      diffuseColor.rgb*=1.-vec3(.13,.116,.084)*pores.r+.122*pores.g;
-      diffuseColor.rgb*=1.-vec3(.154,.213,.23)*facing.y;`)
+      diffuseColor.rgb*=1.-vec3(.111,.103,.079)*pores.r+.094*pores.g;
+      diffuseColor.rgb*=1.-vec3(.242,.329,.337)*facing.y;`)
     .replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor+=.095*(skinData.b-.5)+.045*(1.-dorsum)+.071*facing.y+.26*pores.b-.078*pores.g;`)
+      roughnessFactor+=.082*(skinData.b-.5)+.045*(1.-dorsum)+.062*facing.y+.21*pores.b-.062*pores.g;`)
     .replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       // Reconstruct a surface gradient in millimetres. Attenuate relief
       // near the silhouette, where a single pixel covers a long skin arc.
       vec3 dxSkin=dFdx(-vViewPosition)*1000.,dySkin=dFdy(-vViewPosition)*1000.;
-      float skinH=(mix(skinData.g,skinData.r,dorsum)-.50)*.74*(1.-.71*radialStretch)
-          +(.081+.046*dorsum)*pores.g;
+      float skinH=(mix(skinData.g,skinData.r,dorsum)-.50)*.76*(1.-.64*radialStretch)
+          +(.067+.028*dorsum)*pores.g;
       vec3 r1Skin=cross(dySkin,normal),r2Skin=cross(normal,dxSkin);
       float detSkin=dot(dxSkin,r1Skin);
       vec3 gradSkin=(r1Skin*dFdx(skinH)+r2Skin*dFdy(skinH))*sign(detSkin)/max(.00036,abs(detSkin));
@@ -9881,7 +10049,7 @@ export function brace(s,head,arm,leg,solve,orient){
  for(const {eye,ball} of head.eyes){
   const d=target.clone().sub(eye.position)
   const yaw=Math.atan2(d.x,d.z),pitch=-Math.atan2(d.y,Math.hypot(d.x,d.z))
-  ball.rotation.set(clamp(pitch,-.34,.34),clamp(yaw,-.51,.51),0,'YXZ')
+  ball.rotation.set(clamp(pitch,-.346,.346),clamp(yaw,-.516,.516),0,'YXZ')
  }
  const loose=head.head.getObjectByName('Gravity curls')
  if(loose)dragTips(loose,spine.quaternion.clone().multiply(head.head.quaternion),s.stalk.headY,s.walk)
@@ -10182,7 +10350,7 @@ const Q=()=>new T.Quaternion()
 const bearing=v(1,.02,.17).normalize(),centre=v(0,-31,-70.5)
 const back=bearing.clone().negate(),up=v().crossVectors(back,v(0,0,1)).normalize()
 const grip=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(v().crossVectors(up,back),up,back)).invert()
-const fingers=[[-.04,.87,1.212,.714],[-.01,1.06,1.295,.726],[.024,1.05,1.281,.742],[.08,.86,1.10,.85]]
+const fingers=[[-.04,.87,1.212,.714],[-.01,1.06,1.295,.726],[.024,1.05,1.281,.742],[.08,.854,1.10,.85]]
 function grasp(press){
  const s=.36+.54*(1-press)
  return {fingers,twist:.07,thumb:[-34,-34,-40,-46,-53-2*s,-54+2*s,-59,-54-4*s,-72+3*s,-.5,-.72,.59]}
@@ -10322,9 +10490,9 @@ float grain=texture2D(mohair,coord/vec2(267.,33.375)).a-.5;
 if(layer==1 && rest.z>16.){
   vec2 p=vec2(abs(rest.x),rest.y);
   vec3 marks=texture2D(lacquer,rest.xy/128.+.5).rgb;
-  vec2 arc=p-vec2(20.25,-3.85);
-  arc.y-=.62*arc.x/11.07;
-  float radius=length(arc/vec2(11.07,arc.y>0.?6.32:5.02));
+  vec2 arc=p-vec2(20.25,-5.84);
+  arc.y-=.62*arc.x/11.92;
+  float radius=length(arc/vec2(11.92,arc.y>0.?7.91:6.44));
   float socket=1.-smoothstep(.91,1.88,radius+.119*grain);
   float shadow=exp(-.68*radius*radius);
   float bag=exp(-pow(abs(radius-1.34)*14.,2.));
@@ -10351,12 +10519,12 @@ if(layer==1 && rest.z>16.){
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.068,.022,.011),ink);
   // Worn red lacquer has run into the smile. Leave the hairline at
   // the centre black on both plates, even when the voice parts them.
-  float x2=p.x*p.x/157.2516;
-  float crease=-33.26+.43*cos(p.x*.66)*exp(-p.x*p.x/24.01)
-    +(1.37+.047*rest.x)*x2*exp(.85-.82*x2);
+  float x2=p.x*p.x/108.5764;
+  float crease=-32.32+.31*cos(p.x*.735)*exp(-p.x*p.x/17.3056)
+    +(1.19+.015*rest.x)*x2*exp(1.02-1.03*x2);
   float dy=p.y-crease;
   float height=dy>0.?2.65+1.24*exp(-pow(abs(p.x-3.)*.5,2.)):4.09;
-  float profile=length(vec2(p.x/12.58,dy/height));
+  float profile=length(vec2(p.x/10.57,dy/height));
   float lipstick=1.-smoothstep(.85,1.095,profile+.095*grain);
   float seams=(1.-smoothstep(.27,1.39,abs(dy)+.19*grain))* (1.-smoothstep(12.,16.4,p.x));
   float corner=exp(-pow(length(vec2((p.x-13.96)*.4,dy*.58)),2.));
